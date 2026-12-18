@@ -126,8 +126,10 @@
     slider.value = String(Math.round(targetTilt));
     slider.style.setProperty('--tilt-progress', ((targetTilt + 95) / 190 * 100) + '%'); animate();
   }
+  let refillPointer = null, resumeMotionAt = 0;
   function startFill() {
     if (!active) return;
+    if (!manualTilt && targetTilt !== 0) setTilt(0, false);
     filling = true; fillPulse = 0;
     status.textContent = 'Filling… release to stop.'; animate();
   }
@@ -148,11 +150,18 @@
     if (!Number.isFinite(event.beta) || !Number.isFinite(event.gamma)) return;
     // Existing permission can provide events without another request.
     motionEnabled = true; motionButton.hidden = true; clearTimeout(motionTimer);
-    if (pointer?.moved || manualTilt && Math.abs(targetTilt) > .6) return;
+    // Manual gestures own the glass through release. Small hand tremors
+    // should neither restart pouring nor keep adding foam at a steady angle.
+    if (pointer || sliding || filling || fillPulse > 0 || performance.now() < resumeMotionAt ||
+        (manualTilt && targetTilt !== 0)) return;
     const angle = window.screen.orientation?.angle ?? window.orientation ?? 0;
     const value = physics.orientationTilt(event.beta, event.gamma, angle);
     if (value === null) return;
-    clearTimeout(motionTimer); if (!filling) status.textContent = 'Tilt your phone to pour. Hold to fill.'; setTilt(value, false);
+    const next = Math.abs(value) < 4 ? 0 : value;
+    if (next !== 0 && Math.abs(next - targetTilt) < 1.5) return;
+    if (next === targetTilt && !manualTilt) return;
+    status.textContent = 'Tilt your phone to pour. Hold to fill.';
+    setTilt(next, false);
   }
   function listenMotion() {
     if (!motionAvailable || motionListening || !active || document.hidden) return;
@@ -176,51 +185,93 @@
     } catch (_) { if (active) status.textContent = 'Tilt unavailable here. Drag the glass instead.'; }
     finally { motionButton.disabled = false; }
   });
-  slider.addEventListener('input', () => setTilt(Number(slider.value)));
+  // Snap a thumb released near upright to neutral so the sensor can resume.
+  // Keyboard users can still step through individual degrees.
+  let sliding = false;
+  slider.addEventListener('pointerdown', () => { sliding = true; });
+  slider.addEventListener('input', () => {
+    const value = Number(slider.value);
+    setTilt(sliding && Math.abs(value) < 4 ? 0 : value);
+  });
+  function finishSlide() {
+    if (!sliding) return;
+    sliding = false;
+    resumeMotionAt = performance.now() + 200;
+  }
+  slider.addEventListener('pointerup', finishSlide);
+  slider.addEventListener('pointercancel', finishSlide);
+  slider.addEventListener('lostpointercapture', finishSlide);
   refillButton.addEventListener('pointerdown', e => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || pointer || filling) return;
+    refillPointer = e.pointerId;
     refillButton.setPointerCapture(e.pointerId); startFill();
   });
-  const releaseFill = () => stopFill();
+  function releaseFill(e) {
+    if (pointer || !filling || (e.pointerId != null && e.pointerId !== refillPointer)) return;
+    refillPointer = null;
+    resumeMotionAt = performance.now() + 200;
+    stopFill();
+  }
   refillButton.addEventListener('pointerup', releaseFill);
   refillButton.addEventListener('pointercancel', releaseFill);
   refillButton.addEventListener('lostpointercapture', releaseFill);
   refillButton.addEventListener('keydown', e => {
-    if ([' ', 'Enter'].includes(e.key)) { e.preventDefault(); if (!e.repeat) startFill(); }
+    if ([' ', 'Enter'].includes(e.key)) { e.preventDefault(); if (!e.repeat && !pointer && !filling) startFill(); }
   });
-  refillButton.addEventListener('keyup', e => { if ([' ', 'Enter'].includes(e.key)) { e.preventDefault(); stopFill(); } });
+  refillButton.addEventListener('keyup', e => { if ([' ', 'Enter'].includes(e.key)) { e.preventDefault(); if (refillPointer === null) releaseFill(e); } });
   refillButton.addEventListener('blur', releaseFill);
   // Screen-reader activation adds a small animated dose rather than snapping full.
   refillButton.addEventListener('click', e => { if (e.detail === 0 && !filling) { fillPulse = .3; animate(); } });
   canvas.addEventListener('contextmenu', e => e.preventDefault());
   canvas.addEventListener('pointerdown', e => {
-    if (e.button !== 0) return;
-    pointer = { id: e.pointerId, x: e.clientX, y: e.clientY, tilt: targetTilt, moved: false };
-    canvas.setPointerCapture(e.pointerId); startFill();
+    if (e.button !== 0 || pointer || filling) return;
+    pointer = { id: e.pointerId, x: e.clientX, tilt: manualTilt ? targetTilt : 0, moved: false,
+      started: performance.now(), threshold: e.pointerType === 'touch' ? 16 : 12, last: 0 };
+    canvas.setPointerCapture(e.pointerId);
+    startFill();
   });
   canvas.addEventListener('pointermove', e => {
     if (!pointer || e.pointerId !== pointer.id) return;
     const distance = e.clientX - pointer.x;
-    if (Math.abs(distance) > 8 || Math.abs(e.clientY - pointer.y) > 8) pointer.moved = true;
-    if (pointer.moved) { stopFill(); setTilt(pointer.tilt + distance / Math.max(width * .55, 140) * 85); }
+    // Only horizontal travel can pour. Allow more drift once a hold is established.
+    if (!pointer.moved) {
+      const threshold = performance.now() - pointer.started > 250 ? 28 : pointer.threshold;
+      if (Math.abs(distance) < threshold) return;
+      pointer.moved = true;
+      stopFill();
+    }
+    if (Math.abs(distance - pointer.last) < 4) return;
+    pointer.last = distance;
+    setTilt(pointer.tilt + distance / Math.max(width * .55, 140) * 85);
   });
   function release(e) {
     if (!pointer || pointer.id !== e.pointerId) return;
-    const dragged = pointer.moved; pointer = null; stopFill();
-    if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+    const dragged = pointer.moved;
+    pointer = null;
+    resumeMotionAt = performance.now() + 200;
+    stopFill();
     if (dragged) setTilt(0);
   }
-  canvas.addEventListener('pointerup', release); canvas.addEventListener('pointercancel', release);
-  canvas.addEventListener('lostpointercapture', () => { pointer = null; stopFill(); });
+  canvas.addEventListener('pointerup', release);
+  canvas.addEventListener('pointercancel', release);
+  canvas.addEventListener('lostpointercapture', release);
+  function endInput() {
+    sliding = false;
+    if (pointer) release({ pointerId: pointer.id });
+    refillPointer = null;
+    filling = false;
+    fillPulse = 0;
+    resumeMotionAt = 0;
+  }
   function sync() {
     const next = ['ios', 'android'].includes(document.documentElement.dataset.theme) && document.body.dataset.view === 'pint' && !document.getElementById('home-window').hidden;
-    if (!next) { active = false; filling = false; fillPulse = 0; permissionAttempt++; stopMotion(); if (frame) cancelAnimationFrame(frame); frame = 0; lastTime = 0; pointer = null; return; }
+    if (!next) { active = false; endInput(); permissionAttempt++; stopMotion(); if (frame) cancelAnimationFrame(frame); frame = 0; lastTime = 0; return; }
     active = true; resize(); listenMotion(); animate();
   }
   document.addEventListener('nathan:viewchange', sync); document.addEventListener('nathan:themechange', sync);
   document.addEventListener('nathan:windowopen', sync);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { filling = false; fillPulse = 0; pointer = null; stopMotion(); if (frame) cancelAnimationFrame(frame); frame = 0; lastTime = 0; } else sync(); });
-  window.addEventListener('blur', () => { filling = false; fillPulse = 0; pointer = null; });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { endInput(); stopMotion(); if (frame) cancelAnimationFrame(frame); frame = 0; lastTime = 0; } else sync(); });
+  window.addEventListener('blur', endInput);
   window.addEventListener('resize', resize, { passive: true }); reduced.addEventListener('change', animate);
   motionButton.hidden = !permissionRequired;
   sync();

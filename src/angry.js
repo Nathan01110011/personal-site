@@ -193,7 +193,7 @@
     ctx.strokeStyle='#754924';ctx.lineWidth=15;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(anchor.x, floor());ctx.lineTo(anchor.x,anchor.y+25);ctx.lineTo(anchor.x-20,anchor.y-12);ctx.moveTo(anchor.x,anchor.y+25);ctx.lineTo(anchor.x+20,anchor.y-12);ctx.stroke();
     if(head&&!launched&&!won){ctx.strokeStyle='#593423';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(anchor.x-20,anchor.y-12);ctx.lineTo(head.position.x,head.position.y);ctx.lineTo(anchor.x+20,anchor.y-12);ctx.stroke();}
     ctx.fillStyle='#fff8';for(const p of trail){ctx.beginPath();ctx.arc(p.x,p.y,2.5,0,Math.PI*2);ctx.fill();}
-    if(drag&&head&&!launched){const vx=(anchor.x-head.position.x)*.19,vy=(anchor.y-head.position.y)*.19;
+    if(drag?.armed&&head&&!launched){const vx=(anchor.x-head.position.x)*.19,vy=(anchor.y-head.position.y)*.19;
       for(let t=5;t<65;t+=5)circle(head.position.x+vx*t,head.position.y+vy*t+.139*t*t,3,'#fff9');}
     for(const b of Composite.allBodies(engine.world))drawBody(b);
     for(const p of particles){ctx.globalAlpha=p.life;circle(p.x,p.y,4,p.color);}ctx.globalAlpha=1;
@@ -229,22 +229,57 @@
     animate();
   }
   function point(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.x)/scale,y:(e.clientY-r.y)/scale};}
-  canvas.addEventListener('pointerdown',e=>{
-    if(e.button!==0||launched||won||shots<1||!head)return;const p=point(e);if(Math.hypot(p.x-head.position.x,p.y-head.position.y)>75)return;
-    drag={id:e.pointerId};canvas.setPointerCapture(e.pointerId);canvas.focus({preventScroll:true});status.textContent='Release the Nathan.';
+  // Measure travel from the grab point in CSS pixels, independent of game scale.
+  canvas.addEventListener('pointerdown', e => {
+    if (!active || drag || e.button !== 0 || launched || won || shots < 1 || !head) return;
+    const p = point(e);
+    if (Math.hypot(p.x - head.position.x, p.y - head.position.y) > 75) return;
+    const touch = e.pointerType === 'touch';
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0,
+      threshold: touch ? 10 : 7, jitter: touch ? 5 : 3, armed: false, message: status.textContent };
+    canvas.setPointerCapture(e.pointerId);
+    canvas.focus({ preventScroll: true });
   });
-  canvas.addEventListener('pointermove',e=>{
-    if(!drag||drag.id!==e.pointerId)return;const p=point(e),dx=p.x-anchor.x,dy=p.y-anchor.y,d=Math.hypot(dx,dy),ratio=d>110?110/d:1;
-    Body.setPosition(head,{x:anchor.x+dx*ratio,y:anchor.y+dy*ratio});draw();
+  canvas.addEventListener('pointermove', e => {
+    if (!drag || drag.id !== e.pointerId) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    const distance = Math.hypot(dx, dy);
+    // A deliberate pull arms the shot. Keep the last visible aim through lift-off
+    // noise, but allow a deliberate return to the starting point to disarm it.
+    if (distance < drag.threshold && (!drag.armed || distance > 3)) return;
+    if (Math.hypot(dx - drag.dx, dy - drag.dy) <= drag.jitter) return;
+    if (distance <= 3) {
+      drag.armed = false;
+      drag.dx = drag.dy = 0;
+      Body.setPosition(head, anchor);
+      status.textContent = drag.message;
+    } else {
+      drag.armed = true;
+      drag.dx = dx;
+      drag.dy = dy;
+      const ratio = Math.min(1 / scale, 110 / distance);
+      Body.setPosition(head, { x: anchor.x + dx * ratio, y: anchor.y + dy * ratio });
+      status.textContent = 'Release the Nathan.';
+    }
+    draw();
   });
-  function endDrag(e){if(!drag||drag.id!==e.pointerId)return;const velocity={x:(anchor.x-head.position.x)*.19,y:(anchor.y-head.position.y)*.19};drag=null;
-    if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId);
-    if(e.type==='pointercancel'||Math.hypot(velocity.x,velocity.y)<1){Body.setPosition(head,anchor);draw();return;}fire(velocity);
+  function cancelDrag(e = {}) {
+    if (!drag || (e.pointerId != null && drag.id !== e.pointerId)) return;
+    status.textContent = drag.message;
+    drag = null;
+    if (head && !launched) Body.setPosition(head, anchor);
+    draw();
   }
-  function cancelDrag(){if(drag&&head&&!launched)Body.setPosition(head,anchor);drag=null;}
-  canvas.addEventListener('lostpointercapture',cancelDrag);
-  window.addEventListener('blur',cancelDrag);
-  canvas.addEventListener('pointerup',endDrag);canvas.addEventListener('pointercancel',endDrag);canvas.addEventListener('contextmenu',e=>e.preventDefault());
+  canvas.addEventListener('pointerup', e => {
+    if (!drag || drag.id !== e.pointerId) return;
+    if (!drag.armed) return cancelDrag(e);
+    // Launch the previewed shot, never the possibly noisy pointerup coordinates.
+    fire({ x: (anchor.x - head.position.x) * .19, y: (anchor.y - head.position.y) * .19 });
+  });
+  canvas.addEventListener('pointercancel', cancelDrag);
+  canvas.addEventListener('lostpointercapture', cancelDrag);
+  window.addEventListener('blur', cancelDrag);
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
   canvas.addEventListener('keydown',e=>{
     if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)){e.preventDefault();
       if(e.key===' ')aimFire();else if(e.key==='ArrowUp'||e.key==='ArrowDown')angleInput.value=String(clamp(Number(angleInput.value)+(e.key==='ArrowUp'?5:-5),5,70));
@@ -254,7 +289,7 @@
   nextButton.addEventListener('click',()=>{level=(level+1)%levels.length;reset();});
   levelSelect.addEventListener('change',()=>{level=clamp(Number(levelSelect.value)||0,0,levels.length-1);reset();});
   function sync(){const next=['ios','android'].includes(document.documentElement.dataset.theme)&&document.body.dataset.view==='angry'&&!document.getElementById('home-window').hidden;
-    active=next;if(!active){if(frame)cancelAnimationFrame(frame);frame=0;lastTime=0;accumulator=0;if(drag&&head)Body.setPosition(head,anchor);drag=null;return;}resize();animate();}
+    active=next;if(!active){if(frame)cancelAnimationFrame(frame);frame=0;lastTime=0;accumulator=0;cancelDrag();return;}resize();animate();}
   document.addEventListener('nathan:viewchange',sync);document.addEventListener('nathan:themechange',sync);document.addEventListener('nathan:windowopen',sync);
   document.addEventListener('visibilitychange',()=>{if(document.hidden){if(frame)cancelAnimationFrame(frame);frame=0;lastTime=0;accumulator=0;cancelDrag();}else sync();});
   window.addEventListener('resize',resize,{passive:true});sync();
