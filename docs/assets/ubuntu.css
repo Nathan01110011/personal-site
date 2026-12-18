@@ -3,7 +3,7 @@ html[data-theme="ubuntu"] { --accent: #a45622; --surface: #e8dfd1; }
 [data-theme="ubuntu"] body { padding-top: 65px; background-color: #4b2417; background-image: url("https://upload.wikimedia.org/wikipedia/commons/3/3a/Ubuntu606-DefaultDesktop.png"); background-size: cover; background-position: center; background-repeat: no-repeat; background-attachment: fixed; color: #2b261f; font-family: 'DejaVu Sans', 'Liberation Sans', Arial, sans-serif; }
 [data-theme="ubuntu"] .desktop-panel { position: fixed; display: flex; z-index: 5; inset: 0 0 auto; height: 35px; background: linear-gradient(#f0eade, #dcd3c4); border-bottom: 1px solid #7e725f; box-shadow: 0 1px #fff8; }
 [data-theme="ubuntu"] .ubuntu-nav { display: flex; }
-.ubuntu-mark { color: #c85f16; font-size: 23px; vertical-align: -2px; margin-right: 5px; }
+.ubuntu-mark { width: 1em; height: 1em; font-size: 23px; vertical-align: -2px; margin-right: 5px; }
 [data-theme="ubuntu"] .panel-button { color: #29241e; padding-inline: 10px; }
 [data-theme="ubuntu"] .panel-button:hover, [data-theme="ubuntu"] .panel-button[aria-expanded="true"] { color: #fff; }
 [data-theme="ubuntu"] .window { max-width: 600px; background: #e8dfd1; border: 1px solid #3f3023; border-radius: 7px 7px 3px 3px; padding: 2px; box-shadow: inset 1px 1px #fff7, 0 5px 16px #21140e70; }
@@ -29,12 +29,13 @@ html[data-theme="ubuntu"] { --accent: #a45622; --surface: #e8dfd1; }
 [data-theme="ubuntu"] .status-info { padding-left: 10px; }
 [data-theme="ubuntu"] .trail-option input { accent-color: #a45622; }
 [data-theme="ubuntu"] .taskbar { height: 39px; background: linear-gradient(#eee5d7, #d9d0c1); border-color: #fff6; box-shadow: 0 -1px #7e725f; padding-block: 4px; }
-[data-theme="ubuntu"] .start-button { font-size: 12px; font-weight: normal; height: 29px; }
-[data-theme="ubuntu"] .start-mark { display: none; }
-[data-theme="ubuntu"] .start-button::before { content: '●'; color: #c65a19; font-size: 19px; }
+#show-desktop, [data-theme="ubuntu"] .start-button { display: none; }
+[data-theme="ubuntu"] #show-desktop { display: grid; place-items: center; padding: 2px 4px; height: 29px; }
+[data-theme="ubuntu"] #show-desktop[aria-pressed="true"] { background: #c7b8a1; box-shadow: inset 0 1px 2px #0005; }
+[data-theme="ubuntu"] .showing-desktop .window { visibility: hidden; }
 [data-theme="ubuntu"] .task-divider { border-color: #ab9f8c #fff8; }
 [data-theme="ubuntu"] .task-button { height: 29px; font-size: 12px; }
-[data-theme="ubuntu"] .task-button[aria-expanded="true"] { background: #c7b8a1; box-shadow: inset 0 1px 2px #0003; border-color: #95866e; font-weight: normal; }
+[data-theme="ubuntu"] .task-button.active-task { background: #c7b8a1; box-shadow: inset 0 1px 2px #0003; border-color: #95866e; font-weight: normal; }
 [data-theme="ubuntu"] .taskbar .clock { display: none; }
 [data-theme="ubuntu"] .workspace-switcher { display: grid; grid-template-columns: repeat(2, 17px); gap: 2px; margin-left: auto; padding: 2px; border: 1px solid #998c78; }
 .workspace-switcher i { width: 17px; height: 10px; background: #baaf9b; border: 1px solid #897d68; }
