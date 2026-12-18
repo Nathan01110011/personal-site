@@ -77,3 +77,22 @@ button:focus-visible, a:focus-visible { outline-offset: -3px; }
 .window-maximize-icon .restore-symbol,
 .window-control[aria-pressed="true"] .maximize-symbol { display: none; }
 .window-control[aria-pressed="true"] .restore-symbol { display: block; }
+
+/* Keep controls legible when the window behind the active one loses focus. */
+[data-theme="windows"] .window:not(.active-window) > .title-bar {
+  color: #eee;
+  background: linear-gradient(90deg, #737373, #aaa);
+}
+[data-theme="windows"] .task-button.active-task {
+  background: repeating-conic-gradient(#ddd 0 25%, #c0c0c0 0 50%) 0 0 / 2px 2px;
+}
+[data-theme="mac"] .window:not(.active-window) > .title-bar {
+  background: #ccc;
+  color: #555;
+}
+[data-theme="ubuntu"] .window:not(.active-window) > .title-bar {
+  background: linear-gradient(#eae3d9, #c8bca9);
+  color: #473c30;
+  text-shadow: 0 1px #fff9;
+}
+.title-bar { user-select: none; }

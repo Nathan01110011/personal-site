@@ -61,3 +61,15 @@ html[data-theme="ios"] { background-color: #607f8d; }
 :is([data-theme="android"], [data-theme="ios"]) .theme-copy small { font-size: 13px; }
 :is([data-theme="android"], [data-theme="ios"]) .theme-preview { width: 36px; height: 30px; }
 :is([data-theme="android"], [data-theme="ios"]) .theme-choice[aria-pressed="true"]::after { right: 14px; font-size: 21px; }
+
+.wifi-icon { width: 17px; height: 14px; }
+[data-theme="ios"] .battery-icon { border-radius: 2px; }
+/* Gingerbread puts the indicators beside the clock at the right edge. */
+@media (max-width: 767px) {
+  [data-theme="android"] .mobile-status { grid-template-columns: 1fr auto auto; }
+  [data-theme="android"] .screen-clock { order: 3; font-weight: normal; }
+  [data-theme="android"] .status-carrier { justify-self: end; color: inherit; font-size: 0; gap: 0; }
+  [data-theme="android"] .battery-icon { width: 10px; height: 15px; margin-top: 2px; }
+  [data-theme="android"] .battery-icon::before { width: 100%; height: 80%; margin-top: 2px; }
+  [data-theme="android"] .battery-icon::after { width: 4px; height: 2px; right: 2px; top: -3px; }
+}

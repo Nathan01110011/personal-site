@@ -24,6 +24,21 @@ window.onSpotifyIframeApiReady({ createController(element, options, callback) {
   callback(controller);
   const timer = setTimeout(() => listeners.ready?.(), 50);
 }});`;
+async function checkZoomIcon(zoom, theme, expanded) {
+  assert.equal(await zoom.getAttribute('aria-pressed'), String(expanded));
+  if (theme === 'mac') {
+    // Platinum draws the two overlapping restore boxes with CSS.
+    const boxes = await zoom.evaluate(button => ['::before', '::after'].map(part => {
+      const style = getComputedStyle(button, part);
+      return style.content !== 'none' && parseInt(style.width) > 0;
+    }));
+    assert.deepEqual(boxes, [expanded, true]);
+  } else {
+    assert.equal(await zoom.locator('.restore-symbol').isVisible(), expanded);
+    assert.equal(await zoom.locator('.maximize-symbol').isVisible(), !expanded);
+  }
+}
+
 const mockEmbed = '<html><body style="margin:0;padding:24px;background:#121212;color:white;font:14px Arial"><h2>Spotify playlist fixture</h2><p>Live track selection is supplied by Spotify.</p></body></html>';
 
 (async () => {
@@ -198,8 +213,7 @@ const mockEmbed = '<html><body style="margin:0;padding:24px;background:#121212;c
           const zoom = shell.locator(view === 'home' ? '#maximize' : '[data-window-action="maximize"]');
           const original = await shell.boundingBox();
           await zoom.click();
-          assert.equal(await zoom.locator('.restore-symbol').isVisible(), true, 'Maximized button shows restore icon');
-          assert.equal(await zoom.locator('.maximize-symbol').isVisible(), false);
+          await checkZoomIcon(zoom, theme, true);
           const expanded = await shell.boundingBox();
           if (view === 'music') {
             const frame = await shell.locator('#spotify-player-host iframe').boundingBox();
@@ -213,8 +227,7 @@ const mockEmbed = '<html><body style="margin:0;padding:24px;background:#121212;c
           assert.equal(Math.round(expanded.width), width - 16, theme + ' ' + view + ': maximize fills width');
           assert.equal(Math.round(expanded.height), height - top - bottom, theme + ' ' + view + ': maximize fills height');
           await zoom.click();
-          assert.equal(await zoom.locator('.maximize-symbol').isVisible(), true, 'Restored button shows maximize icon');
-          assert.equal(await zoom.locator('.restore-symbol').isVisible(), false);
+          await checkZoomIcon(zoom, theme, false);
           const restored = await shell.boundingBox();
           for (const key of ['x', 'y', 'width', 'height']) assert.ok(Math.abs(original[key] - restored[key]) < 1, theme + ' ' + view + ': restore ' + key);
           if (view !== 'home') await shell.locator('[data-window-action="close"]').click();

@@ -31,8 +31,14 @@
     }
     home.style.transform = `translate3d(${windowOffset.x}px, ${windowOffset.y}px, 0)`;
   }
+  function desktopInsets() {
+    return {
+      top: appearance.theme === 'windows' ? 8 : 43,
+      bottom: appearance.theme === 'mac' ? 8 : 50
+    };
+  }
   function clampWindowOffset() {
-    if (!desktopTheme() || home.classList.contains('maximized')) return;
+    if (!desktopTheme() || home.hidden || home.classList.contains('maximized')) return;
     const previous = home.style.transform;
     home.style.transform = '';
     const base = home.getBoundingClientRect();
@@ -40,11 +46,12 @@
     const margin = 8;
     const minX = margin - base.left;
     const maxX = window.innerWidth - margin - base.right;
-    const minY = margin - base.top;
-    const bottomReserve = appearance.theme === 'ubuntu' ? 47 : 50;
-    const maxY = window.innerHeight - bottomReserve - margin - base.bottom;
-    windowOffset.x = Math.min(Math.max(windowOffset.x, Math.min(minX, maxX)), Math.max(minX, maxX));
-    windowOffset.y = Math.min(Math.max(windowOffset.y, Math.min(minY, maxY)), Math.max(minY, maxY));
+    const { top, bottom } = desktopInsets();
+    // On short screens prioritize the title bar over the bottom edge.
+    const minY = top - base.top;
+    const maxY = window.innerHeight - bottom - base.bottom;
+    windowOffset.x = Math.max(minX, Math.min(windowOffset.x, maxX));
+    windowOffset.y = Math.max(minY, Math.min(windowOffset.y, maxY));
     applyWindowOffset();
   }
   function seedWindowOffset() {
@@ -59,8 +66,32 @@
   const apps = {};
   let frontWindow = home;
   const windowOrder = [home];
+  // Hide the stack without moving windows or unloading a playing iframe.
+  const desktopButton = document.getElementById('show-desktop');
+  function setDesktopVisible(show) {
+    document.body.classList.toggle('showing-desktop', show);
+    desktopButton.setAttribute('aria-pressed', String(show));
+    desktopButton.title = show ? 'Restore windows' : 'Show desktop';
+    for (const shell of windowOrder) {
+      const task = shell === home ? restore : apps[shell.dataset.app].task;
+      task.classList.toggle('active-task', !show && shell === frontWindow);
+      task.setAttribute('aria-expanded', String(!show && !shell.hidden));
+    }
+  }
+  desktopButton.addEventListener('click', () => {
+    setDesktopVisible(!document.body.classList.contains('showing-desktop'));
+  });
   function focusWindow(shell) {
+    if (document.body.classList.contains('showing-desktop')) setDesktopVisible(false);
     frontWindow = shell;
+    restore.classList.toggle('active-task', shell === home);
+    for (const app of Object.values(apps)) {
+      app.task.classList.toggle('active-task', shell === app.shell);
+    }
+    if (!shell) {
+      windowOrder.forEach(item => item.classList.remove('active-window'));
+      return;
+    }
     // Raise only the selected window; keep every other window in its current order.
     const previousIndex = windowOrder.indexOf(shell);
     if (previousIndex !== -1) windowOrder.splice(previousIndex, 1);
@@ -70,6 +101,12 @@
       item.classList.toggle('active-window', item === shell);
     });
   }
+  function enableTitleZoom(bar, button) {
+    bar.addEventListener('dblclick', event => {
+      if (desktopTheme() && !event.target.closest('button')) button.click();
+    });
+  }
+  enableTitleZoom(titleBar, maximize);
   home.addEventListener('pointerdown', () => focusWindow(home));
   home.addEventListener('focusin', () => focusWindow(home));
   for (const [view, article] of Object.entries({ cv: cvNotes, music: musicPlayer, profile: profileCard })) {
@@ -113,6 +150,7 @@
     });
     bar.querySelector('[data-window-action="close"]').addEventListener('click', () => closeApp(view));
     const zoom = bar.querySelector('[data-window-action="maximize"]');
+    enableTitleZoom(bar, zoom);
     zoom.addEventListener('click', () => {
       const expanded = shell.classList.toggle('maximized');
       zoom.setAttribute('aria-pressed', String(expanded));
@@ -143,6 +181,7 @@
     }
     bar.addEventListener('pointerup', finishDrag);
     bar.addEventListener('pointercancel', finishDrag);
+    bar.addEventListener('lostpointercapture', finishDrag);
   }
   function placeApp(app) {
     if (!desktopTheme() || app.shell.hidden) return;
@@ -152,8 +191,7 @@
       app.shell.style.removeProperty('top');
       return;
     }
-    const top = appearance.theme === 'windows' ? 8 : 43;
-    const bottom = appearance.theme === 'mac' ? 8 : 50;
+    const { top, bottom } = desktopInsets();
     const bounds = app.shell.getBoundingClientRect();
     if (!app.placed) {
       app.x = (window.innerWidth - bounds.width) / 2 + (app === apps.music ? 110 : -100);
@@ -220,12 +258,14 @@
     restore.setAttribute('aria-expanded', 'true');
     document.dispatchEvent(new CustomEvent('nathan:windowopen'));
     focusWindow(home);
+    clampWindowOffset();
     if (!desktopTheme() && activeView === 'music') document.dispatchEvent(new CustomEvent('nathan:musicopen'));
     home.focus({ preventScroll: true });
   }
   function hideWindow() {
     closeMenu(false);
     home.hidden = true;
+    focusWindow(windowOrder.findLast(item => !item.hidden) || null);
     restore.setAttribute('aria-expanded', 'false');
     const target = appearance.theme === 'mac' ? document.getElementById('mac-home') : restore;
     target.focus({ preventScroll: true });
@@ -240,8 +280,8 @@
   function themePath(view = activeView) {
     const paths = {
       profile: { windows: 'Address Book › Nathan Orr', mac: 'Macintosh HD › Nathan › My Card', ubuntu: '/home/nathan/Contacts/nathan.vcf' },
-      home: { windows: 'C:\\Users\\Nathan\\Home', mac: 'Macintosh HD › Nathan › Home', ubuntu: '/home/nathan' },
-      cv: { windows: 'C:\\Users\\Nathan\\Documents\\CV Notes.txt', mac: 'Macintosh HD › Nathan › Documents › CV Notes', ubuntu: '/home/nathan/Documents/cv-notes.txt' },
+      home: { windows: 'C:\\WINDOWS\\Desktop\\Nathan', mac: 'Macintosh HD › Nathan › Home', ubuntu: '/home/nathan' },
+      cv: { windows: 'C:\\My Documents\\CV Notes.txt', mac: 'Macintosh HD › Nathan › Documents › CV Notes', ubuntu: '/home/nathan/Documents/cv-notes.txt' },
       music: { windows: 'C:\\Program Files\\Winamp\\nathan.m3u', mac: 'Macintosh HD › Nathan › Music', ubuntu: '/home/nathan/Music' }
     };
     return (paths[view] || paths.home)[appearance.theme] || ({ cv: 'CV Notes', music: 'Music', profile: 'Profile' }[view] || 'Nathan');
@@ -335,7 +375,7 @@
     choices.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.themeChoice === mode)));
     document.getElementById('auto-theme-name').textContent = labels[appearance.detected];
     document.querySelector('.menu-brand-name').textContent = labels[appearance.theme];
-    document.querySelector('.start-text').textContent = appearance.theme === 'ubuntu' ? 'System' : 'Start';
+    setDesktopVisible(false);
     const mobileView = activeView;
     if (desktopTheme()) activeView = 'home';
     arrangeApps();
@@ -350,6 +390,7 @@
     resetWindowSize();
     home.hidden = false;
     restore.setAttribute('aria-expanded', 'true');
+    if (desktopTheme()) focusWindow(apps[mobileView]?.shell || home);
     syncPreferences();
     if (desktopTheme() && apps.music.opened) document.dispatchEvent(new CustomEvent('nathan:musicopen'));
     window.requestAnimationFrame(() => {
@@ -439,6 +480,7 @@
   }
   titleBar.addEventListener('pointerup', endDrag);
   titleBar.addEventListener('pointercancel', endDrag);
+  titleBar.addEventListener('lostpointercapture', endDrag);
   document.addEventListener('pointerdown', event => {
     if (!menu.hidden && !menu.contains(event.target) && !toggles.some(toggle => toggle.contains(event.target))) closeMenu(false);
   });
@@ -470,16 +512,22 @@
 
   const clocks = Array.from(document.querySelectorAll('[data-clock]'));
   const timeFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
+  let clockTimer;
   function updateClock() {
+    clearTimeout(clockTimer);
+    if (document.hidden) return;
     const now = new Date();
     clocks.forEach(clock => {
       clock.textContent = timeFormat.format(now);
       clock.dateTime = now.toISOString();
       clock.title = now.toLocaleDateString();
+      clock.setAttribute('aria-label', clock.textContent);
     });
+    clockTimer = setTimeout(updateClock, 60000 - now.getTime() % 60000);
   }
+  document.addEventListener('visibilitychange', updateClock);
+  window.addEventListener('pageshow', updateClock);
   updateClock();
-  window.setInterval(updateClock, 60000);
 
   const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
