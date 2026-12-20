@@ -34,3 +34,7 @@
 [data-theme="android"] .angry-aim input { accent-color: #8db749; }
 @media (max-height: 500px) { .angry-toolbar { min-height: 40px; padding-block: 3px; } .angry-controls { padding-block: 4px; } .angry-state { margin-bottom: 2px; } .angry-aim { margin-bottom: 2px; } }
 @media (min-width: 768px) { [data-theme="android"] body[data-view="angry"] #home-window { inset: 0 0 42px; height: calc(100dvh - 42px); } }
+.aim-value { font-weight: bold; min-width: 4ch; font-variant-numeric: tabular-nums; }
+.angry-aim input { flex: 1; margin: 0; }
+.angry-stars { font-size: 26px; letter-spacing: 3px; color: #813c0c; line-height: 1; }
+.angry-state { min-height: 1.4em; }

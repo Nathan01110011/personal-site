@@ -315,7 +315,7 @@
     document.querySelector('.window-title-text').textContent = themeTitle();
     restore.textContent = { cv: 'CV Notes', music: 'Music', profile: 'Profile' }[activeView] || "Nathan's home page";
     restore.title = 'Open ' + ({ cv: 'CV notes', music: 'music player', profile: 'profile card' }[activeView] || 'home page');
-    statusInfo.textContent = { cv: 'CV summary · last updated Oct 2026', music: 'Music · Spotify playlist', profile: 'Profile · My card' }[activeView] || (mobileTheme() ? '8 shortcuts' : '5 shortcuts');
+    statusInfo.textContent = { cv: 'CV · Work experience and education', music: 'Music · Spotify playlist', profile: 'Profile · My card' }[activeView] || (mobileTheme() ? '8 shortcuts' : '5 shortcuts');
     if (!desktopTheme()) document.dispatchEvent(new CustomEvent('nathan:viewchange', { detail: { view: activeView } }));
     window.requestAnimationFrame(clampWindowOffset);
     if (!focusTarget) return;
@@ -383,7 +383,7 @@
     document.querySelector('.path').textContent = themePath();
     document.querySelector('.path-label').textContent = appearance.theme === 'windows' ? 'Address' : 'Location';
     document.querySelector('.window-title-text').textContent = themeTitle();
-    statusInfo.textContent = { cv: 'CV summary · last updated Oct 2026', music: 'Music · Spotify playlist', profile: 'Profile · My card' }[activeView] || (mobileTheme() ? '8 shortcuts' : '5 shortcuts');
+    statusInfo.textContent = { cv: 'CV · Work experience and education', music: 'Music · Spotify playlist', profile: 'Profile · My card' }[activeView] || (mobileTheme() ? '8 shortcuts' : '5 shortcuts');
     profileCard.querySelector('.contact-app-label').textContent = { windows: 'Address Book', mac: 'Contact Card', ubuntu: 'Address Book', android: 'Contacts', ios: 'Contacts' }[appearance.theme];
     document.dispatchEvent(new CustomEvent('nathan:themechange', { detail: { theme: appearance.theme } }));
     document.querySelector('meta[name="theme-color"]').content = { windows: '#008080', mac: '#959595', ubuntu: '#75482e', android: '#111111', ios: '#364451' }[appearance.theme];

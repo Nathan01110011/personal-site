@@ -13,7 +13,7 @@
   <title>Nathan — home page</title>
   <link rel="icon" type="image/svg+xml" href="artwork/cursor.svg">
   <script src="assets/theme-bootstrap.js?v=27d14bdc227c"></script>
-  <link rel="stylesheet" href="assets/base.css?v=4bfc75c752fa">
+  <link rel="stylesheet" href="assets/base.css?v=ed19c7dbbb79">
   <link rel="stylesheet" href="assets/chrome.css?v=db1db71e6725">
   <link rel="stylesheet" href="assets/mac.css?v=d6e227611335">
   <link rel="stylesheet" href="assets/ubuntu.css?v=88f29ac511ac">
@@ -24,8 +24,8 @@
   <link rel="stylesheet" href="assets/scroll.css?v=10bcccc830e1">
   <link rel="stylesheet" href="assets/music.css?v=7f5840bb4842">
   <link rel="stylesheet" href="assets/profile.css?v=8c8e6e99c639">
-  <link rel="stylesheet" href="assets/pint.css?v=5510536ad88c">
-  <link rel="stylesheet" href="assets/angry.css?v=8d4614784bde">
+  <link rel="stylesheet" href="assets/pint.css?v=628212214eb0">
+  <link rel="stylesheet" href="assets/angry.css?v=c8b51c23535a">
   <link rel="stylesheet" href="assets/mobile-icons.css?v=da619a316b35">
 </head>
 <body>
@@ -154,12 +154,12 @@
           </header>
           <div class="angry-stage">
             <canvas class="angry-canvas" data-portrait="artwork/portraits/nathan-head-cel.png" tabindex="0" role="img" aria-label="Slingshot game. Drag Nathan's head back and release to smash the bugs. Arrow keys adjust aim and power; Space fires."></canvas>
-            <div class="angry-banner" hidden><strong></strong><span></span></div>
+            <div class="angry-banner" hidden><div class="angry-stars"></div><strong></strong><span></span></div>
           </div>
           <footer class="angry-controls">
             <label class="angry-level-picker">Level <select class="angry-level-select" aria-label="Choose Angry Nathan level"></select></label>
             <p class="angry-state" role="status">Drag your head back. Release to cause problems.</p>
-            <div class="angry-aim"><label>Angle <input class="angry-angle" type="range" min="5" max="70" value="30"></label><label>Power <input class="angry-power" type="range" min="30" max="100" value="55"></label></div>
+            <div class="angry-aim"><label>Angle <span class="aim-value">30°</span><input class="angry-angle" type="range" min="5" max="70" value="30"></label><label>Power <span class="aim-value">55%</span><input class="angry-power" type="range" min="30" max="100" value="55"></label></div>
             <div class="angry-buttons"><button class="angry-reset" type="button">Retry</button><span class="angry-shots">4 heads left</span><button class="angry-fire" type="button">Fling!</button><button class="angry-next" type="button" hidden>Next level</button></div>
           </footer>
         </article>
@@ -169,23 +169,23 @@
             <h2 id="pint-title" class="visually-hidden">Pocket Pint</h2>
             <button type="button" class="tap-picker" aria-haspopup="dialog" aria-controls="tap-menu">On tap · <span>Lager</span></button>
             <dialog id="tap-menu" aria-labelledby="tap-heading">
-              <h3 id="tap-heading">On Draught</h3>
+              <h3 id="tap-heading"><b>Draught List</b></h3>
               <div class="tap-bank">
                 <button type="button" data-beer="lager" aria-pressed="true">
-                  <span class="tap-badge" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M23 45V14h2v31M24 3q-8 9 0 14 8-5 0-14M21 39Q11 39 10 29q11 3 11 10M21 29Q11 28 10 18q11 4 11 11M21 19Q13 17 13 8q8 4 8 11M27 39q10 0 11-10-11 3-11 10M27 29q10-1 11-11-11 4-11 11M27 19q8-2 8-11-8 4-8 11"/></svg></span>
-                  <span class="tap-spout"></span><span class="tap-label">Lager</span>
+                  <span class="pump-clip" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M23 45V14h2v31M24 3q-8 9 0 14 8-5 0-14M21 39Q11 39 10 29q11 3 11 10M21 29Q11 28 10 18q11 4 11 11M21 19Q13 17 13 8q8 4 8 11M27 39q10 0 11-10-11 3-11 10M27 29q10-1 11-11-11 4-11 11M27 19q8-2 8-11-8 4-8 11"/></svg></span>
+                  <span class="tap-copy"><span class="tap-label">Lager</span><small>Pale gold, straight from the cold tap.</small></span>
                 </button>
                 <button type="button" data-beer="amber" aria-pressed="false">
-                  <span class="tap-badge" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M24 4 17 17l7 5 7-5ZM14 12 5 22l9 7 7-5-8-6ZM34 12l9 10-9 7-7-5 8-6ZM24 27l-8 5 8 7 8-7ZM6 27l4 9 11 7-8-11ZM42 27l-4 9-11 7 8-11Z"/></svg></span>
-                  <span class="tap-spout"></span><span class="tap-label">Amber Ale</span>
+                  <span class="pump-clip" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M24 4 17 17l7 5 7-5ZM14 12 5 22l9 7 7-5-8-6ZM34 12l9 10-9 7-7-5 8-6ZM24 27l-8 5 8 7 8-7ZM6 27l4 9 11 7-8-11ZM42 27l-4 9-11 7 8-11Z"/></svg></span>
+                  <span class="tap-copy"><span class="tap-label">Amber Ale</span><small>Copper red with a toasted malt finish.</small></span>
                 </button>
                 <button type="button" data-beer="stout" aria-pressed="false">
-                  <span class="tap-badge" aria-hidden="true"><svg viewBox="0 0 100 100"><path id="harp-outline" fill-rule="evenodd" d="M8 12Q20 2 43 13T87 9Q97 9 92 20C81 30 82 77 53 91H35Q37 80 24 66Q5 43 12 20ZM22 19Q13 41 36 66L46 79Q69 71 78 25Q60 31 42 22T22 19Z"/><path id="harp-strings" fill="none" stroke="currentColor" stroke-width="2" d="M26 16v41m6-41v49m6-47v56m6-54v61m6-59v57m6-55v51m6-50v44m6-44v35m6-37v24"/></svg></span>
-                  <span class="tap-spout"></span><span class="tap-label">Stout</span>
+                  <span class="pump-clip" aria-hidden="true"><svg viewBox="0 0 100 100"><path id="harp-outline" fill-rule="evenodd" d="M8 12Q20 2 43 13T87 9Q97 9 92 20C81 30 82 77 53 91H35Q37 80 24 66Q5 43 12 20ZM22 19Q13 41 36 66L46 79Q69 71 78 25Q60 31 42 22T22 19Z"/><path id="harp-strings" fill="none" stroke="currentColor" stroke-width="2" d="M26 16v41m6-41v49m6-47v56m6-54v61m6-59v57m6-55v51m6-50v44m6-44v35m6-37v24"/></svg></span>
+                  <span class="tap-copy"><span class="tap-label">Stout</span><small>Black as ink, with a soft cream head.</small></span>
                 </button>
                 <button type="button" data-beer="carling" aria-pressed="false">
-                  <span class="tap-badge" aria-hidden="true"><svg viewBox="0 0 48 48"><path fill-rule="evenodd" d="M24 4C6 4 5 25 15 27v6h5v-5h2v5h4v-5h2v5h5v-6C43 25 42 4 24 4M14 16a4 4 0 1 0 8 0 4 4 0 1 0-8 0M26 16a4 4 0 1 0 8 0 4 4 0 1 0-8 0M24 21l-3 5h6Z"/><path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" d="M9 34l30 9M39 34 9 43"/></svg></span>
-                  <span class="tap-spout"></span><span class="tap-label">Carling</span>
+                  <span class="pump-clip" aria-hidden="true"><svg viewBox="0 0 48 48"><path fill-rule="evenodd" d="M24 4C6 4 5 25 15 27v6h5v-5h2v5h4v-5h2v5h5v-6C43 25 42 4 24 4M14 16a4 4 0 1 0 8 0 4 4 0 1 0-8 0M26 16a4 4 0 1 0 8 0 4 4 0 1 0-8 0M24 21l-3 5h6Z"/><path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" d="M9 34l30 9M39 34 9 43"/></svg></span>
+                  <span class="tap-copy"><span class="tap-label">Carling</span><small>We’ve rung the council.</small></span>
                 </button>
               </div>
               <button type="button" class="tap-dismiss">Cancel</button>
@@ -256,21 +256,40 @@
               Security engineer and former threat researcher working across SIEM/SOAR,
               WAF policy, cloud security, threat hunting and security automation.
             </p>
-            <section>
-              <h3>Current Focus</h3>
-              <ul>
-                <li>Managing a security engineering team since March 2026.</li>
-                <li>Designing alert frameworks and response workflows across cloud and product security.</li>
-                <li>Building automation that turns messy security work into repeatable systems.</li>
-              </ul>
-            </section>
-            <section>
-              <h3>Recent Experience</h3>
-              <ul>
-                <li><strong>Apex Fintech Solutions</strong> — Security Engineering / InfoSec, Aug 2023 to present.</li>
-                <li><strong>Imperva</strong> — Threat Research, WAF bypasses, CVE analysis, DDoS and DNS security.</li>
-                <li><strong>AquaQ / Deloitte</strong> — Java and backend engineering in financial services.</li>
-              </ul>
+            <section class="cv-history">
+              <h3>Work experience</h3>
+              <ol>
+                <li>
+                  <strong>Security Engineering Manager</strong>
+                  <span>Apex Fintech Solutions · Mar 2026 – Present</span>
+                  I lead the security engineering team responsible for alerting, incident response workflows and security automation.
+                </li>
+                <li>
+                  <strong>Senior Security Analyst/Engineer, InfoSec</strong>
+                  <span>Apex Fintech Solutions · Aug 2023 – Mar 2026</span>
+                  I designed SIEM and SOAR alerts, managed Google Cloud Armor policies and built a platform to track vulnerabilities through remediation.
+                </li>
+                <li>
+                  <strong>Security Analyst, Threat Research</strong>
+                  <span>Imperva · Dec 2021 – Aug 2023</span>
+                  I investigated WAF bypasses and DDoS attacks and used evidence of active exploitation to prioritise CVEs.
+                </li>
+                <li>
+                  <strong>Mid-Level Java Developer, Financial Services</strong>
+                  <span>AquaQ Analytics (now Data Intellect) · May 2021 – Dec 2021</span>
+                  I built a profit and loss monitoring system for an investment firm’s trading surveillance platform.
+                </li>
+                <li>
+                  <strong>Analyst Software Developer, Financial Services</strong>
+                  <span>Deloitte Digital · Sep 2018 – May 2021</span>
+                  I developed Java microservices for banking clients, including a CRM component for a global bank’s first Google Cloud product.
+                </li>
+                <li>
+                  <strong>IT Support Placement</strong>
+                  <span>Capita · Sep 2015 – Jul 2016</span>
+                  I provided IT support to clients across several industries as part of the team in Newtownabbey.
+                </li>
+              </ol>
             </section>
             <section>
               <h3>Selected Work</h3>
@@ -387,10 +406,10 @@
   <div id="cursor-trails" aria-hidden="true"></div>
   <script src="assets/music.js?v=fdb80825bece"></script>
   <script src="assets/profile.js?v=86433b2276de"></script>
-  <script src="assets/desktop.js?v=c2dd97783915"></script>
+  <script src="assets/desktop.js?v=db5d5163d3a1"></script>
   <script src="assets/pint-physics.js?v=eea3c9eb2ae1"></script>
-  <script src="assets/pint.js?v=d7fcac38d9cf"></script>
+  <script src="assets/pint.js?v=63d62e72468a"></script>
   <script src="assets/matter.min.js?v=72d30be0f579"></script>
-  <script src="assets/angry.js?v=01d02de596e0"></script>
+  <script src="assets/angry.js?v=aab7a30f3aa1"></script>
 </body>
 </html>

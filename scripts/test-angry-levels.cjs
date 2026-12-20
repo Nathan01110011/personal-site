@@ -57,6 +57,9 @@ const path=require('node:path');
     }
     const cleared=await inspect();assert.equal(cleared.data.won,'true',theme+' level '+(i+1)+' can be cleared within four heads');
     assert.equal(cleared.data.targets,'0');assert.equal(Number(cleared.data.score),Number(initial.data.targets)*100);
+    const rating=Math.max(1,Number(cleared.data.shots));
+    assert.equal(await page.locator('.angry-stars').textContent(),'★'.repeat(rating)+'☆'.repeat(3-rating));
+    assert.ok(await page.locator('.angry-level-select option:checked').evaluate((o,n)=>o.textContent.includes('★'.repeat(n)),rating));
     if(i===3)assert.ok(cleared.bodies.filter(b=>b.type==='glass').length<initial.bodies.filter(b=>b.type==='glass').length,'Impacts shatter glass');
     if(i===5)assert.equal(cleared.bodies.filter(b=>b.type==='tnt').length,0,'The explosive crate detonates');
     if(i===6){const before=initial.bodies.find(b=>b.type==='boulder'),after=cleared.bodies.find(b=>b.type==='boulder');assert.ok(after.y>before.y+60,'The boulder falls off its perch');}

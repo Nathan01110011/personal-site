@@ -400,7 +400,7 @@
   function selectTap(tap) {
     beerId = tap.dataset.beer;
     if (beerId !== 'carling') sludgeLayer = null;
-    const name = tap.textContent.trim();
+    const name = tap.querySelector('.tap-label').textContent;
     const description = {
       lager: 'golden lager', amber: 'copper amber ale',
       stout: 'dark stout with a creamy head',
