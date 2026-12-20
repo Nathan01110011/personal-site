@@ -97,3 +97,22 @@
   .tap-bank { margin: 6px 0 10px; }
   .tap-badge { max-width: 52px; }
 }
+
+/* On touch devices the screen is the vessel. Let the drink extend under the controls. */
+@media (max-width: 767px), (max-height: 500px), (pointer: coarse) and (hover: none) {
+  .pint-app { position: relative; }
+  .pint-app .pint-stage { position: absolute; inset: 0; background: #100d0b; }
+  .pint-app :is(.pint-toolbar,.pint-controls) {
+    position: absolute; left: 0; right: 0; z-index: 1; border: none; box-shadow: none;
+    pointer-events: none;
+  }
+  .pint-app :is(button,input) { pointer-events: auto; }
+  :is([data-theme="android"],[data-theme="ios"]) .pint-toolbar { top: 0; background: transparent; }
+  :is([data-theme="android"],[data-theme="ios"]) .pint-controls {
+    bottom: 0; background: linear-gradient(transparent,#100b08b0 40%,#100b08e0);
+    color: white; text-shadow: 0 1px 2px #000; padding-top: 16px;
+  }
+  .pint-app .pint-tilt-icon { stroke: #fff; filter: drop-shadow(0 1px 1px #000); }
+  .pint-app .pint-slider-label { pointer-events: auto; }
+  #tap-menu { pointer-events: auto; }
+}

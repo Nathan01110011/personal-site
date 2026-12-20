@@ -25,3 +25,19 @@ near(p.orientationTilt(0,-90,270),0,'Landscape left neutral');
 assert.equal(p.orientationTilt(0,0),null,'Flat phone has no screen gravity direction');
 assert.equal(p.orientationTilt(null,0),null,'Missing sensor data ignored');
 console.log('Passed volume conservation, rim overflow/retention, mirrored pouring, gravity direction and both landscape frames.');
+
+// Integrate vertical strips independently of the rectangular surface solver.
+for (const aspect of [.45, 1, 2.5]) for (const angle of [-80,-35,0,20,45,78]) {
+  for (const volume of [.03,.35,.7,1]) {
+    const g = p.geometry(angle, aspect, volume, true);
+    let wet = 0;
+    for (let i = 0; i < 10000; i++) {
+      const surface = g.level + ((i + .5) / 10000 - .5) * g.slope * aspect;
+      wet += Math.min(1, Math.max(0, 1 - surface));
+    }
+    near(wet / 10000, volume * .92, 'Screen conserves beer volume');
+    if (g.capacity < 1) near(p.geometry(angle,aspect,g.capacity,true).rim, 0, 'Screen drains to its corner');
+  }
+}
+near(p.geometry(90,.5,1,true).capacity,0,'Sideways screen empties');
+console.log('Passed rectangular phone and tablet physics checks.');

@@ -28,10 +28,24 @@
     }
     return Math.abs(area) / 2;
   }
-  function geometry(tilt, aspect, fill) {
+  // On a phone the vessel is a rectangle. Solve for the surface directly:
+  // near a corner the air or liquid is triangular, otherwise it is trapezoidal.
+  function screenGeometry(tilt, slope, rise, fill) {
+    const wet = clamp(fill, 0, 1) * .92;
+    const rimHeight = rise / 2;
+    const belowRim = rise <= 1 ? 1 - rimHeight : .5 / rise;
+    const capacity = Math.abs(tilt) >= 90 ? 0 : Math.min(1, belowRim / .92);
+    const corner = rise <= 1 ? rimHeight : .5 / rise;
+    let level = .5 + (.5 - wet) * Math.max(1, rise);
+    if (wet < corner) level = 1 + rimHeight - Math.sqrt(2 * rise * wet);
+    if (1 - wet < corner) level = Math.sqrt(2 * rise * (1 - wet)) - rimHeight;
+    return { slope, level, capacity, rim: level - rimHeight };
+  }
+  function geometry(tilt, aspect, fill, screen = false) {
     // Positive tilt means gravity pulls to the right: the surface rises there.
     const slope = -Math.tan(clamp(tilt, -89.5, 89.5) * radians);
     const normalizedSlope = slope * aspect;
+    if (screen) return screenGeometry(tilt, slope, Math.abs(normalizedSlope), fill);
     const rimLevel = Math.abs(normalizedSlope) / 2;
     const capacity = Math.abs(tilt) >= 90 ? 0 : clamp(areaBelow(rimLevel, normalizedSlope) / fullArea, 0, 1);
     let lo = -Math.abs(normalizedSlope), hi = 1 + Math.abs(normalizedSlope);
