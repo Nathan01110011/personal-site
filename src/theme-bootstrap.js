@@ -15,7 +15,14 @@
          Number(nav.maxTouchPoints || 0) > 1)) return 'ios';
     if (platform === 'macos' || /macintosh|mac os x/i.test(ua)) return 'mac';
     if (platform === 'windows' || /windows/i.test(ua)) return 'windows';
-    if (['linux', 'chrome os', 'chromium os'].includes(platform) || /linux|cros/i.test(ua)) return 'ubuntu';
+    if (['chrome os', 'chromium os'].includes(platform) || /cros/i.test(ua)) return 'ubuntu';
+    if (platform === 'linux' || /linux/i.test(ua) || legacyPlatform.startsWith('linux')) {
+      // Android desktop mode can report X11/Linux x86_64 and mobile=false.
+      // Touch alone would also catch laptops with a touchscreen and trackpad.
+      const touchFirst = Number(nav.maxTouchPoints) > 1 &&
+        window.matchMedia?.('(pointer: coarse) and (hover: none)').matches;
+      return touchFirst ? 'android' : 'ubuntu';
+    }
     return 'windows';
   }
 
