@@ -97,6 +97,15 @@ the domain's document root on shared / cPanel hosting.
 
 ## Pocket Pint
 
+Open **On tap** between Back and Refill to choose Lager, Amber Ale, Stout
+or Carling. The drinks menu pauses the simulation. Choosing another tap
+serves a full upright glass. Cancel or reselect the current drink to resume.
+The gold harp stays on the stout glass. Carling is a parody complete with
+swamp scum, worms and a fish skeleton.
+
+Run `node scripts/test-taps.cjs` with Playwright and Chromium to check the menu,
+drink changes, pouring and cancellation on phone and tablet layouts.
+
 The iOS and Android appearances share a Pocket Pint app, inspired by early iPhone
 beer simulators. Drag the glass or use the keyboard-accessible tilt slider to
 pour. Hold the glass or Refill to fill gradually; release to stop. Beer only

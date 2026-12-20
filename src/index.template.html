@@ -167,6 +167,29 @@
           <header class="pint-toolbar">
             <button class="pint-back" data-open-home-view type="button">Back</button>
             <h2 id="pint-title" class="visually-hidden">Pocket Pint</h2>
+            <button type="button" class="tap-picker" aria-haspopup="dialog" aria-controls="tap-menu">On tap · <span>Lager</span></button>
+            <dialog id="tap-menu" aria-labelledby="tap-heading">
+              <h3 id="tap-heading">On Draught</h3>
+              <div class="tap-bank">
+                <button type="button" data-beer="lager" aria-pressed="true">
+                  <span class="tap-badge" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M23 45V14h2v31M24 3q-8 9 0 14 8-5 0-14M21 39Q11 39 10 29q11 3 11 10M21 29Q11 28 10 18q11 4 11 11M21 19Q13 17 13 8q8 4 8 11M27 39q10 0 11-10-11 3-11 10M27 29q10-1 11-11-11 4-11 11M27 19q8-2 8-11-8 4-8 11"/></svg></span>
+                  <span class="tap-spout"></span><span class="tap-label">Lager</span>
+                </button>
+                <button type="button" data-beer="amber" aria-pressed="false">
+                  <span class="tap-badge" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M24 4 17 17l7 5 7-5ZM14 12 5 22l9 7 7-5-8-6ZM34 12l9 10-9 7-7-5 8-6ZM24 27l-8 5 8 7 8-7ZM6 27l4 9 11 7-8-11ZM42 27l-4 9-11 7 8-11Z"/></svg></span>
+                  <span class="tap-spout"></span><span class="tap-label">Amber Ale</span>
+                </button>
+                <button type="button" data-beer="stout" aria-pressed="false">
+                  <span class="tap-badge" aria-hidden="true"><svg viewBox="0 0 100 100"><path id="harp-outline" fill-rule="evenodd" d="M8 12Q20 2 43 13T87 9Q97 9 92 20C81 30 82 77 53 91H35Q37 80 24 66Q5 43 12 20ZM22 19Q13 41 36 66L46 79Q69 71 78 25Q60 31 42 22T22 19Z"/><path id="harp-strings" fill="none" stroke="currentColor" stroke-width="2" d="M26 16v41m6-41v49m6-47v56m6-54v61m6-59v57m6-55v51m6-50v44m6-44v35m6-37v24"/></svg></span>
+                  <span class="tap-spout"></span><span class="tap-label">Stout</span>
+                </button>
+                <button type="button" data-beer="carling" aria-pressed="false">
+                  <span class="tap-badge" aria-hidden="true"><svg viewBox="0 0 48 48"><path fill-rule="evenodd" d="M24 4C6 4 5 25 15 27v6h5v-5h2v5h4v-5h2v5h5v-6C43 25 42 4 24 4M14 16a4 4 0 1 0 8 0 4 4 0 1 0-8 0M26 16a4 4 0 1 0 8 0 4 4 0 1 0-8 0M24 21l-3 5h6Z"/><path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" d="M9 34l30 9M39 34 9 43"/></svg></span>
+                  <span class="tap-spout"></span><span class="tap-label">Carling</span>
+                </button>
+              </div>
+              <button type="button" class="tap-dismiss">Cancel</button>
+            </dialog>
             <button class="pint-refill" type="button">Refill</button>
           </header>
           <div class="pint-stage">

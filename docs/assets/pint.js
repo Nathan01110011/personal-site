@@ -15,8 +15,87 @@
   let active = false, frame = 0, lastTime = 0, fill = 1, tilt = 0, targetTilt = 0;
   let motionEnabled = false, motionListening = false, motionTimer = 0, permissionAttempt = 0;
   let width = 0, height = 0, pointer = null, foam = 0, slosh = 0, filling = false, fillPulse = 0, manualTilt = false;
-  const bubbles = Array.from({ length: 65 }, (_, i) => ({ x: (i * .6180339) % 1, y: (i * .381966) % 1, r: 1 + i % 3 * .6, speed: .07 + i % 7 * .017 }));
+  const bubbles = Array.from({ length: 65 }, (_, i) => ({ x: (i * .6180339) % 1, y: Math.random(), r: 1 + i % 3 * .6, speed: .07 + i % 7 * .017 }));
   const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
+
+  const picker = app.querySelector('.tap-picker');
+  const menu = app.querySelector('#tap-menu');
+  const taps = [...menu.querySelectorAll('[data-beer]')];
+  const drinks = {
+    lager: { colours: ['#ffe47b','#fbbb29','#d88506','#8c4605'], head: ['#fffef0','#e6c987'], bubbles: '#fff1b77a' },
+    amber: { colours: ['#ffc04f','#dc6817','#942c07','#4f1006'], head: ['#fff1ce','#d69a56'], bubbles: '#ffc47e88' },
+    stout: { colours: ['#472015','#1a0c09','#100907','#451306'], head: ['#fff2d7','#cfab78'], bubbles: '#dbc09942' },
+    carling: { colours: ['#a3ac23','#616010','#342c10','#191908'], head: ['#c8db52','#686119'], bubbles: '#ceeb498a' }
+  };
+  let beerId = 'lager';
+  const harp = new Path2D(app.querySelector('#harp-outline').getAttribute('d'));
+  const strings = new Path2D(app.querySelector('#harp-strings').getAttribute('d'));
+  function drawHarp(cx, cy, size) {
+    ctx.save();
+    ctx.translate(cx - size / 2, cy - size / 2);
+    ctx.scale(size / 100, size / 100);
+    const gold = ctx.createLinearGradient(0, 0, 80, 95);
+    ['#af722a','#ffdf85','#d6a144','#fff2ac','#a9681e'].forEach((colour, i) => gold.addColorStop(i / 4, colour));
+    ctx.strokeStyle = '#321304'; ctx.lineWidth = 2; ctx.stroke(harp);
+    ctx.fillStyle = gold; ctx.fill(harp, 'evenodd');
+    ctx.lineWidth = 1.6; ctx.strokeStyle = gold; ctx.stroke(strings);
+    ctx.restore();
+  }
+
+  // Debris is painted inside the liquid clip. It disappears as the glass drains.
+  const debris = Array.from({ length: 93 }, () => ({ x: Math.random(), y: Math.random() }));
+  function drawSludge(x, y, w, h, now, surface) {
+    const t = reduced.matches ? 0 : now / 1000;
+    // Suspended pockets of murky brown silt.
+    for (let i = 0; i < 12; i++) {
+      const px = x + debris[i].x * w, py = y + debris[i].y * h;
+      const silt = ctx.createRadialGradient(px, py, 0, px, py, w * .37);
+      silt.addColorStop(0, i % 2 ? '#683309c9' : '#1f1604cc');
+      silt.addColorStop(1, '#43330900');
+      ctx.fillStyle = silt;
+      ctx.fillRect(px - w * .38, py - w * .38, w * .76, w * .76);
+    }
+    for (let i = 0; i < debris.length; i++) {
+      const bx = x + w * (.1 + debris[i].x * .8);
+      const by = y + h * (debris[i].y + .012 * Math.sin(t + i));
+      const r = w * (.005 + i % 5 * .004);
+      ctx.fillStyle = ['#1e210ac9','#96731eab','#0b16099c','#b3bb3e77'][i % 4];
+      ctx.beginPath();
+      for (let j = 0; j < 9; j++) {
+        const a = j * 2 * Math.PI / 9, radius = r * (1 + .45 * Math.sin(i + j * 7));
+        ctx.lineTo(bx + radius * Math.cos(a), by + radius * Math.sin(a));
+      }
+      ctx.fill();
+      if (i % 7 === 0) {
+        ctx.strokeStyle = '#bc9062'; ctx.lineWidth = Math.max(1.5, w / 90); ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(bx, by);
+        ctx.bezierCurveTo(bx + 16, by - 13, bx - 13, by + 12, bx + 12, by + 13 + Math.sin(t * 4 + i) * 3);
+        ctx.stroke();
+      }
+    }
+    // Viscous trails hang from the floating scum and recede with it.
+    for (let i = 0; i < 13; i++) {
+      const px = x + w * (.05 + .9 * i / 13), py = surface(px);
+      const length = h * (.025 + .11 * debris[i].y + .009 * Math.sin(t + i));
+      const radius = w * (.008 + .012 * debris[i].x);
+      ctx.fillStyle = i % 2 ? '#93a329cc' : '#657318dd';
+      ctx.beginPath(); ctx.moveTo(px - radius * 3, py - 4);
+      ctx.quadraticCurveTo(px, py, px - radius, py + length);
+      ctx.arc(px, py + length, radius, Math.PI, 0, true);
+      ctx.quadraticCurveTo(px, py, px + radius * 3, py - 4); ctx.fill();
+    }
+    // A sunken fish skeleton.
+    ctx.save(); ctx.translate(x + w * .52, y + h * .69); ctx.rotate(-.43); ctx.scale(w / 315, w / 315);
+    ctx.fillStyle = ctx.strokeStyle = '#c1b777'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-42, 0); ctx.lineTo(33, 0);
+    for (let i = -25; i < 30; i += 11) {
+      ctx.moveTo(i - 6, -12); ctx.lineTo(i, 0); ctx.lineTo(i - 6, 12);
+    }
+    ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-35,0); ctx.lineTo(-54,-12); ctx.lineTo(-54,12); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(28,-17); ctx.lineTo(55,0); ctx.lineTo(28,17); ctx.fill();
+    ctx.fillStyle = '#211b08'; ctx.beginPath(); ctx.arc(37,-3,3,0,Math.PI*2); ctx.fill(); ctx.restore();
+  }
 
   function glassPath(x, y, w, h) {
     ctx.beginPath();
@@ -56,30 +135,43 @@
     // Decorative waves vanish at the rim so they cannot imply unmodelled spills.
     const surface = xx => y + level + (xx - width / 2) * slope + wave * Math.sin(clamp((xx - x) / w,0,1) * Math.PI) * Math.sin(now / 300);
     const beer = ctx.createLinearGradient(x, y, x + w, y + h);
-    beer.addColorStop(0, '#ffe47b'); beer.addColorStop(.24, '#fbbb29'); beer.addColorStop(.7, '#d88506'); beer.addColorStop(1, '#8c4605');
+    const drink = drinks[beerId];
+    const stout = beerId === 'stout', sludge = beerId === 'carling';
+    drink.colours.forEach((colour, i) => beer.addColorStop([0,.24,.7,1][i], colour));
     ctx.beginPath(); ctx.moveTo(x - 2, y + h + 3);
     for (let i = 0; i <= 40; i++) { const xx = x - 2 + (w + 4) * i / 40; ctx.lineTo(xx, surface(xx)); }
     ctx.lineTo(x + w + 2, y + h + 3); ctx.closePath(); ctx.fillStyle = beer; ctx.fill();
     if (fill > .01) {
       ctx.save(); ctx.clip();
+      if (sludge) drawSludge(x, y, w, h, now, surface);
       for (const b of bubbles) {
-        if (!reduced.matches) b.y = (b.y + dt * b.speed) % 1;
+        if (!reduced.matches) b.y = (b.y + dt * b.speed * (stout ? .28 : sludge ? .45 : 1)) % 1;
         const bx = x + w * (.08 + b.x * .84), by = y + h * (1 - b.y);
-        ctx.strokeStyle = '#fff1b77a'; ctx.lineWidth = .7;
-        ctx.beginPath(); ctx.arc(bx, by, b.r, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = drink.bubbles; ctx.lineWidth = .7;
+        ctx.beginPath(); ctx.arc(bx, by, b.r * (stout ? .45 : sludge ? 2.6 : 1), 0, Math.PI * 2); ctx.stroke();
       }
       ctx.restore();
       // Creamy foam follows the liquid plane and is clipped by the rim.
-      const head = Math.min(h * .07 + foam, h * .16);
+      const head = Math.min(h * (stout ? .095 : .07) + foam, h * .16);
       ctx.beginPath(); ctx.moveTo(x - 2, surface(x - 2));
-      for (let i = 0; i <= 40; i++) { const xx = x - 2 + (w + 4) * i / 40; ctx.lineTo(xx, surface(xx) - head + Math.sin(i * 1.9) * 2); }
-      for (let i = 40; i >= 0; i--) { const xx = x - 2 + (w + 4) * i / 40; ctx.lineTo(xx, surface(xx) + 2); }
+      for (let i = 0; i <= 40; i++) { const xx = x - 2 + (w + 4) * i / 40; ctx.lineTo(xx, surface(xx) - head + Math.sin(i * 1.9) * (stout ? .35 : sludge ? 6 : 2)); }
+      for (let i = 40; i >= 0; i--) { const xx = x - 2 + (w + 4) * i / 40; ctx.lineTo(xx, surface(xx) + (stout ? h * .035 : 2)); }
       ctx.closePath(); const cream = ctx.createLinearGradient(0, y + level - head, 0, y + level + 2);
-      cream.addColorStop(0, '#fffef0'); cream.addColorStop(1, '#e6c987'); ctx.fillStyle = cream; ctx.fill();
-      ctx.fillStyle = '#fff8';
-      for (let i = 0; i < 30; i++) { const xx = x + w * ((i * .618) % 1); ctx.beginPath(); ctx.arc(xx, surface(xx) - head * (.2 + ((i * .37) % .6)), 1.5 + i % 3, 0, Math.PI * 2); ctx.fill(); }
+      cream.addColorStop(0, drink.head[0]); cream.addColorStop(1, drink.head[1]); ctx.fillStyle = cream; ctx.fill();
+      for (let i = 0; i < 35; i++) {
+        const xx = x + w * ((i * .618) % 1);
+        const yy = surface(xx) - head * (.15 + ((i * .37) % .7));
+        const radius = stout ? .8 : sludge ? 3 + i % 9 : 1.5 + i % 3;
+        ctx.fillStyle = sludge ? ['#384310','#899b29','#5e6120'][i % 3] : '#fff8';
+        ctx.beginPath(); ctx.arc(xx, yy, radius, 0, Math.PI * 2); ctx.fill();
+        if (sludge) {
+          ctx.fillStyle = '#efff98a8';
+          ctx.beginPath(); ctx.arc(xx - radius * .3, yy - radius * .3, radius * .23, 0, Math.PI * 2); ctx.fill();
+        }
+      }
     }
     ctx.restore();
+    if (stout) drawHarp(cx, y + h * .41, Math.min(w * .44, h * .29));
     // Reflections stay fixed on the glass while the contents respond to tilt.
     ctx.save(); glassPath(x, y, w, h); ctx.clip();
     const reflection = ctx.createLinearGradient(x, 0, x + w, 0);
@@ -98,7 +190,7 @@
   }
   function tick(now) {
     frame = 0;
-    if (!active || document.hidden) return;
+    if (!active || document.hidden || menu.open) return;
     const dt = lastTime ? Math.min((now - lastTime) / 1000, .05) : 0;
     lastTime = now;
     const difference = targetTilt - tilt;
@@ -116,7 +208,7 @@
     draw(now, dt);
     if (!reduced.matches || Math.abs(tilt - targetTilt) > .01 || adding || fill > liquid.capacity + .00001) frame = requestAnimationFrame(tick);
   }
-  function animate() { if (active && !document.hidden && !frame) { lastTime = 0; frame = requestAnimationFrame(tick); } }
+  function animate() { if (active && !menu.open && !document.hidden && !frame) { lastTime = 0; frame = requestAnimationFrame(tick); } }
   function setTilt(value, manual = true) {
     if (!Number.isFinite(value)) return;
     manualTilt = manual;
@@ -146,7 +238,7 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); animate();
   }
   function orientation(event) {
-    if (!active || document.hidden) return;
+    if (!active || document.hidden || menu.open) return;
     if (!Number.isFinite(event.beta) || !Number.isFinite(event.gamma)) return;
     // Existing permission can provide events without another request.
     motionEnabled = true; motionButton.hidden = true; clearTimeout(motionTimer);
@@ -263,9 +355,44 @@
     fillPulse = 0;
     resumeMotionAt = 0;
   }
+  function selectTap(tap) {
+    beerId = tap.dataset.beer;
+    const name = tap.textContent.trim();
+    const description = {
+      lager: 'golden lager', amber: 'copper amber ale',
+      stout: 'dark stout with a creamy head and a gold harp on the glass',
+      carling: 'Carling, a joke pint of green sludge with worms and fish bones'
+    };
+    picker.querySelector('span').textContent = name;
+    canvas.dataset.beer = beerId;
+    canvas.setAttribute('aria-label', 'A virtual pint of ' + description[beerId] + '. Hold to fill or drag to tip.');
+    taps.forEach(item => item.setAttribute('aria-pressed', String(item === tap)));
+  }
+  selectTap(taps[0]);
+  picker.addEventListener('click', () => {
+    endInput();
+    menu.showModal();
+    menu.querySelector('[aria-pressed="true"]').focus();
+  });
+  taps.forEach(tap => tap.addEventListener('click', () => {
+    if (tap.dataset.beer !== beerId) {
+      selectTap(tap);
+      fill = 1;
+      tilt = 0;
+      setTilt(0, false);
+      foam = slosh = 0;
+      stopFill();
+    }
+    menu.close();
+  }));
+  menu.querySelector('.tap-dismiss').addEventListener('click', () => menu.close());
+  menu.addEventListener('close', () => {
+    resumeMotionAt = performance.now() + 200;
+    animate();
+  });
   function sync() {
     const next = ['ios', 'android'].includes(document.documentElement.dataset.theme) && document.body.dataset.view === 'pint' && !document.getElementById('home-window').hidden;
-    if (!next) { active = false; endInput(); permissionAttempt++; stopMotion(); if (frame) cancelAnimationFrame(frame); frame = 0; lastTime = 0; return; }
+    if (!next) { active = false; if (menu.open) menu.close(); endInput(); permissionAttempt++; stopMotion(); if (frame) cancelAnimationFrame(frame); frame = 0; lastTime = 0; return; }
     active = true; resize(); listenMotion(); animate();
   }
   document.addEventListener('nathan:viewchange', sync); document.addEventListener('nathan:themechange', sync);
