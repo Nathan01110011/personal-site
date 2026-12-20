@@ -14,7 +14,8 @@
 .angry-app button:active { background: #395778; }
 .angry-app :is(button,input,select,canvas):focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .angry-stage { flex: 1; min-height: 0; position: relative; overflow: hidden; }
-.angry-canvas { width: 100%; height: 100%; display: block; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.angry-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.angry-canvas { position: relative; width: 100%; height: 100%; display: block; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .angry-banner { position: absolute; inset: 13% 12% auto; text-align: center; padding: 19px 12px 17px; color: #663610; background: linear-gradient(#fff38c,#ffd44c); border: 3px solid #c06a20; border-radius: 20px; box-shadow: inset 0 2px #fff9,0 5px 0 #8c481e,0 9px 16px #422e3038; pointer-events: none; transform: rotate(-2deg); }
 .angry-banner strong { display: block; font: 900 38px/1.1 "Arial Rounded MT Bold","Trebuchet MS",Helvetica,Arial,sans-serif; letter-spacing: -1px; color: #be4a1d; text-shadow: 0 2px #fff6af; margin-bottom: 9px; }
 .angry-banner span { display: inline-block; font: bold 13px/1.4 "Trebuchet MS",Helvetica,Arial,sans-serif; background: #fff6b8; border-radius: 14px; padding: 5px 12px; }

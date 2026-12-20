@@ -7,7 +7,19 @@
   const angleInput=app.querySelector('.angry-angle'),powerInput=app.querySelector('.angry-power');
   const levelSelect=app.querySelector('.angry-level-select');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  const portrait=new Image();portrait.src=canvas.dataset.portrait;portrait.addEventListener('load',()=>{if(active)draw();});
+  // Scale the source portrait once instead of resampling it on every drag.
+  const portrait = document.createElement('canvas');
+  const photo = new Image();
+  photo.addEventListener('load', () => {
+    portrait.height = 256;
+    portrait.width = Math.round(portrait.height * photo.naturalWidth / photo.naturalHeight);
+    const sprite = portrait.getContext('2d');
+    sprite.imageSmoothingQuality = 'high';
+    sprite.drawImage(photo, 0, 0, portrait.width, portrait.height);
+    if (active) draw();
+  });
+  portrait.width = 0;
+  photo.src = canvas.dataset.portrait;
   // These small stacks must keep reacting to gravity when their support moves away.
   const engine=Engine.create({enableSleeping:false,positionIterations:8,velocityIterations:8});
   let active=false,frame=0,lastTime=0,accumulator=0,W=600,H=900,scale=1,viewW=0,viewH=0;
@@ -91,7 +103,7 @@
   }
   function reset() {
     Composite.clear(engine.world,false);Engine.clear(engine);bugs=[];particles=[];drag=null;score=0;shots=4;won=false;playingTime=0;
-    skyline = null;
+    skylineDirty = true;
     banner.querySelector('.angry-stars').textContent = '';
     banner.querySelector('.angry-stars').removeAttribute('aria-label');
     banner.hidden=true;nextButton.hidden=true;fireButton.hidden=false;
@@ -160,6 +172,7 @@
   }
   function fire(velocity) {
     if(!active||launched||shots<1||won||!head)return;
+    recoil = { x: head.position.x - anchor.x, y: head.position.y - anchor.y + 12 };
     shots--;launched=true;shotTime=0;settledTime=0;drag=null;
     // Restore a dynamic, awake projectile before applying the launch velocity.
     Body.setStatic(head,false);Sleeping.set(head,false);Body.setVelocity(head,velocity);Body.setAngularVelocity(head,.04);
@@ -194,6 +207,10 @@
       let hit = false;
       for (const body of bodies) {
         if (body === head || body.plugin.type === 'ground') continue;
+        // Skip the detailed shape test for obstacles outside the head's reach.
+        const { min, max } = body.bounds;
+        if (x + radius < min.x || x - radius > max.x ||
+            y + radius < min.y || y - radius > max.y) continue;
         const dx = x - body.position.x, dy = y - body.position.y;
         if (body.circleRadius) {
           hit = dx*dx + dy*dy < (radius+body.circleRadius)**2;
@@ -230,8 +247,8 @@
   function circle(x,y,r,color) {ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}
   function drawHead(body) {
     ctx.save();ctx.translate(body.position.x,body.position.y);ctx.rotate(body.angle);
-    if(portrait.complete&&portrait.naturalWidth){
-      const height=78,width=height*portrait.naturalWidth/portrait.naturalHeight;
+    if(portrait.width){
+      const height=78,width=height*portrait.width/portrait.height;
       ctx.drawImage(portrait,-width/2,-height/2,width,height);
     } else {ctx.fillStyle='#553521';ctx.font='bold 21px Arial';ctx.textAlign='center';ctx.fillText('N',0,7);}
     ctx.restore();
@@ -256,9 +273,13 @@
     }ctx.restore();
   }
   // Paint the skyline once per level and viewport.
-  let skyline;
+  const backdrop = document.createElement('canvas');
+  backdrop.className = 'angry-backdrop';
+  backdrop.setAttribute('aria-hidden', 'true');
+  canvas.before(backdrop);
+  let skylineDirty = true;
   function buildSkyline() {
-    const layer = document.createElement('canvas');
+    const layer = backdrop;
     layer.width = canvas.width; layer.height = canvas.height;
     const g = layer.getContext('2d');
     g.scale(layer.width/W, layer.height/H);
@@ -329,13 +350,41 @@
       g.fillStyle='#497c35';g.fillRect(i,floor()+9,19,4+i%7);
       g.fillStyle='#a77145';g.fillRect(i,floor()+21+i%20,9,5);
     }
-    return layer;
+    skylineDirty = false;
   }
+  let recoil = { x: 0, y: 0 };
+  function drawBand() {
+    const loaded = head && !launched && !won && shots > 0;
+    const y = anchor.y - 12;
+    // Damped recoil returns the leather pouch between the fork tips.
+    const bounce = !reduced.matches && launched && shotTime < 350
+      ? Math.exp(-shotTime / 80) * Math.cos(shotTime / 27) : 0;
+    const px = loaded ? head.position.x : anchor.x + recoil.x * bounce;
+    const py = loaded ? head.position.y : y + 8 + (recoil.y - 8) * bounce;
+    ctx.save();
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(anchor.x - 37, y);
+    ctx.lineTo(px, py);
+    ctx.lineTo(anchor.x + 37, y);
+    ctx.strokeStyle = '#381e19'; ctx.lineWidth = 8; ctx.stroke();
+    ctx.strokeStyle = '#cc7543'; ctx.lineWidth = 3; ctx.stroke();
+    for (const side of [-1, 1]) {
+      const x = anchor.x + side * 37;
+      ctx.fillStyle = '#52281c'; ctx.fillRect(x - 10, y - 4, 20, 13);
+      ctx.fillStyle = '#ffbd5a'; ctx.fillRect(x - 9, y - 1, 18, 3);
+      ctx.fillRect(x - 9, y + 4, 18, 2);
+    }
+    ctx.fillStyle = '#45231d'; ctx.fillRect(px - 11, py - 6, 22, 12);
+    ctx.fillStyle = '#965237'; ctx.fillRect(px - 8, py - 4, 16, 6);
+    ctx.restore();
+  }
+
   function draw() {
     if(!viewW||!viewH)return;
     const dpr=Math.min(devicePixelRatio||1,2);ctx.setTransform(dpr*scale,0,0,dpr*scale,0,0);
-    if (!skyline) skyline = buildSkyline();
-    ctx.drawImage(skyline,0,0,W,H);
+    if (skylineDirty) buildSkyline();
+    ctx.clearRect(0,0,W,H);
     for (const [width, ink] of [[20,'#482c24'],[13,'#ab5f2f'],[4,'#e4954b']]) {
       ctx.strokeStyle=ink; ctx.lineWidth=width; ctx.lineCap='round'; ctx.beginPath();
       ctx.moveTo(anchor.x, floor()-4);ctx.lineTo(anchor.x,anchor.y+35);
@@ -345,7 +394,7 @@
       }
       ctx.stroke();
     }
-    if(head&&!launched&&!won){ctx.strokeStyle='#593423';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(anchor.x-37,anchor.y-12);ctx.lineTo(head.position.x,head.position.y);ctx.lineTo(anchor.x+37,anchor.y-12);ctx.stroke();}
+    drawBand();
     ctx.fillStyle='#fff8';for(const p of trail){ctx.beginPath();ctx.arc(p.x,p.y,2.5,0,Math.PI*2);ctx.fill();}
     const bodies = Composite.allBodies(engine.world);
     if (head && !launched && !won && shots > 0) drawAim(bodies);
@@ -359,7 +408,12 @@
       } else circle(p.x,p.y,4,p.color);
     }
     ctx.globalAlpha=1;
-    if(head){const box=canvas.getBoundingClientRect();canvas.dataset.headX=String(box.x+head.position.x*scale);canvas.dataset.headY=String(box.y+head.position.y*scale);}
+    if (head) {
+      const x = String(canvasLeft + head.position.x * scale);
+      const y = String(canvasTop + head.position.y * scale);
+      if (canvas.dataset.headX !== x) canvas.dataset.headX = x;
+      if (canvas.dataset.headY !== y) canvas.dataset.headY = y;
+    }
   }
   function tick(now) {
     frame=0;if(!active||document.hidden)return;
@@ -368,10 +422,12 @@
     draw();frame=requestAnimationFrame(tick);
   }
   function animate(){if(active&&!document.hidden&&!frame){lastTime=0;frame=requestAnimationFrame(tick);}}
+  let canvasLeft = 0, canvasTop = 0;
   function resize() {
     if(!active)return;
     const rect=canvas.getBoundingClientRect();if(!rect.width||!rect.height)return;
-    skyline=null;
+    canvasLeft = rect.left; canvasTop = rect.top;
+    skylineDirty = true;
     viewW=rect.width;viewH=rect.height;const nextW=innerWidth<innerHeight?600:1000,nextH=rect.height/rect.width*nextW;
     const orientationChanged=nextW!==W,shiftY=nextH-H;W=nextW;H=nextH;scale=viewW/W;
     const dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(viewW*dpr);canvas.height=Math.round(viewH*dpr);
@@ -410,21 +466,33 @@
     // A deliberate pull arms the shot. Keep the last visible aim through lift-off
     // noise, but allow a deliberate return to the starting point to disarm it.
     if (distance < drag.threshold && (!drag.armed || distance > 3)) return;
-    if (Math.hypot(dx - drag.dx, dy - drag.dy) <= drag.jitter) return;
+    // A lone small move can be finger roll. Two steps in the same direction
+    // are fine aiming, so don't make a slow drag jump in five-pixel chunks.
+    const stepX = dx - drag.dx, stepY = dy - drag.dy;
+    if (distance > 3 && Math.hypot(stepX, stepY) <= drag.jitter) {
+      const last = drag.pending;
+      if (!last || e.timeStamp - last.time > 100 ||
+          last.x * (stepX - last.x) + last.y * (stepY - last.y) <= 0) {
+        drag.pending = { x: stepX, y: stepY, time: e.timeStamp };
+        return;
+      }
+    }
+    drag.pending = null;
     if (distance <= 3) {
       drag.armed = false;
       drag.dx = drag.dy = 0;
       Body.setPosition(head, anchor);
       status.textContent = drag.message;
     } else {
+      if (!drag.armed) status.textContent = 'Release the Nathan.';
       drag.armed = true;
       drag.dx = dx;
       drag.dy = dy;
       const ratio = Math.min(1 / scale, 110 / distance);
       Body.setPosition(head, { x: anchor.x + dx * ratio, y: anchor.y + dy * ratio });
-      status.textContent = 'Release the Nathan.';
     }
-    draw();
+    // tick() draws once per display frame. Keep the input current even if a
+    // release arrives before the next frame, without repainting for each event.
   });
   function cancelDrag(e = {}) {
     if (!drag || (e.pointerId != null && drag.id !== e.pointerId)) return;
