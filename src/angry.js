@@ -393,6 +393,13 @@
         ctx.quadraticCurveTo(anchor.x+side*32,anchor.y+25,anchor.x+side*37,anchor.y-12);
       }
       ctx.stroke();
+      // Draw both tips explicitly: some mobile canvases clip the first curve's end cap.
+      ctx.fillStyle=ink;
+      for (const side of [-1,1]) {
+        ctx.beginPath();
+        ctx.arc(anchor.x+side*37,anchor.y-15,width/2,0,Math.PI*2);
+        ctx.fill();
+      }
     }
     drawBand();
     ctx.fillStyle='#fff8';for(const p of trail){ctx.beginPath();ctx.arc(p.x,p.y,2.5,0,Math.PI*2);ctx.fill();}

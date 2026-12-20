@@ -39,6 +39,15 @@ const { chromium } = require('playwright');
     assert.equal(counts.synchronous,0,'No redundant render inside pointermove');
     assert.ok(Math.abs(counts.first - (start.x-44)) < 1, 'Latest pull drawn on the next frame');
     assert.ok(Math.abs(counts.second - (start.x-46)) < 1, 'Small deliberate movements register');
+    if(process.env.SHOTS) await page.screenshot({path:path.join(process.env.SHOTS,'aim.png')});
+    const tips = await canvas.evaluate((el,{x,y})=>{
+      const box=el.getBoundingClientRect(), scale=box.width/600;
+      // Sample the wood above each binding, away from the stretched elastic.
+      return [-37,37].map(dx=>el.getContext('2d').getImageData(
+        (x-box.x+dx*scale)*el.width/box.width,
+        (y-box.y-22*scale)*el.height/box.height,1,1).data[3]);
+    },start);
+    assert.deepEqual(tips,[255,255],'Both wooden tips extend above the bindings');
     await page.mouse.up();
     await page.waitForTimeout(400);
     assert.equal(await canvas.getAttribute('data-shots'),'3');
