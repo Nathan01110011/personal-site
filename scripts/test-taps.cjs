@@ -38,7 +38,11 @@ const { chromium } = require('playwright');
       for (const id of ['lager','amber','stout','carling']) {
         await picker.click();
         assert.ok(await menu.isVisible());
-        if (id === 'lager') await shot('taps'+width);
+        if (id === 'lager') {
+          assert.deepEqual(await menu.locator('[data-beer]').allInnerTexts(), ['Lager','Amber Ale','Stout','Carling']);
+          assert.equal(await menu.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(255, 255, 255)');
+          await shot('taps'+width);
+        }
         assert.ok(await menu.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight + 1));
         await menu.locator('[data-beer="'+id+'"]').click();
         assert.equal(await menu.isVisible(),false);
@@ -54,6 +58,10 @@ const { chromium } = require('playwright');
       const slider = page.locator('#pint-tilt');
       await slider.evaluate(el => {el.value = '75'; el.dispatchEvent(new Event('input'));});
       await page.waitForFunction(() => Number(document.querySelector('.pint-canvas').dataset.fill) < .94);
+      if (width === 390 && process.env.SHOTS) {
+        await page.waitForFunction(() => Number(document.querySelector('.pint-canvas').dataset.tilt) >= 43);
+        await shot('carling-tilted');
+      }
       await picker.click();
       const level = await canvas.getAttribute('data-fill');
       await page.waitForTimeout(180);

@@ -90,7 +90,7 @@
     return layer;
   }
 
-  function drawSludge(x, y, w, h, now, surface) {
+  function drawSludge(x, y, w, h, now) {
     if (!sludgeLayer || sludgeLayer.width !== Math.ceil(w) || sludgeLayer.height !== Math.ceil(h)) {
       sludgeLayer = makeSludgeLayer(w, h);
     }
@@ -103,17 +103,6 @@
       ctx.beginPath(); ctx.moveTo(bx, by);
       ctx.bezierCurveTo(bx + 16, by - 13, bx - 13, by + 12, bx + 12, by + 13 + Math.sin(t * 4 + i) * 3);
       ctx.stroke();
-    }
-    // Viscous trails hang from the floating scum and recede with it.
-    for (let i = 0; i < 13; i++) {
-      const px = x + w * (.05 + .9 * i / 13), py = surface(px);
-      const length = h * (.025 + .11 * debris[i].y + .009 * Math.sin(t + i));
-      const radius = w * (.008 + .012 * debris[i].x);
-      ctx.fillStyle = i % 2 ? '#93a329cc' : '#657318dd';
-      ctx.beginPath(); ctx.moveTo(px - radius * 3, py - 4);
-      ctx.quadraticCurveTo(px, py, px - radius, py + length);
-      ctx.arc(px, py + length, radius, Math.PI, 0, true);
-      ctx.quadraticCurveTo(px, py, px + radius * 3, py - 4); ctx.fill();
     }
   }
 
@@ -187,7 +176,7 @@
     }
     if (fill > .01) {
       ctx.save(); ctx.clip();
-      if (sludge) drawSludge(x, y, w, h, now, surface);
+      if (sludge) drawSludge(x, y, w, h, now);
       ctx.strokeStyle = drink.bubbles; ctx.lineWidth = .7;
       ctx.beginPath();
       for (const b of bubbles) {

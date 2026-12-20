@@ -126,7 +126,7 @@ The drink fills the app behind floating controls. On larger mouse-driven screens
 the tapered glass rotates with manual tilt and the stout carries a gold harp.
 A manual angle takes precedence until returned to neutral.
 Carling caches the silt, fish bones and debris at the current vessel size.
-Only moving details such as worms, bubbles and slime need to animate.
+Only moving details such as worms and bubbles need to animate.
 No sensor readings leave the browser and no third-party assets are loaded by
 this app. `src/pint.js` and `src/styles/pint.css` own the simulation and UI;
 `scripts/test-pint-physics.cjs` checks retained volume, rim overflow and sensor
