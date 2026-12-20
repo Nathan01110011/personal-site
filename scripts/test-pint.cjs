@@ -34,7 +34,12 @@ const fs = require('node:fs');
       assert.ok((await page.locator('.pint-canvas').boundingBox()).height>100);
       await page.locator('#pint-tilt').evaluate(el=>{el.value='85';el.dispatchEvent(new Event('input',{bubbles:true}));});
       await page.waitForFunction(()=>Number(document.querySelector('.pint-canvas').dataset.fill)<.85);
-      assert.ok(Number(await page.locator('.pint-canvas').getAttribute('data-glass-rotation'))>0,'Manual control rotates the glass');
+      const mobile = width < 768 || height <= 500;
+      const rotation = Number(await page.locator('.pint-canvas').getAttribute('data-glass-rotation'));
+      if (mobile) {
+        assert.equal(rotation, 0, 'The screen stays fixed while the liquid tilts');
+        assert.deepEqual(await page.locator('.pint-canvas').boundingBox(), box, 'Liquid fills the app');
+      } else assert.ok(rotation > 0, 'Desktop glass rotates');
       await holdFill();
       // Drag pours while held; release levels the glass, holding fills gradually.
       const canvasBox=await page.locator('.pint-canvas').boundingBox();

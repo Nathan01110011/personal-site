@@ -7,6 +7,15 @@ const { chromium } = require('playwright');
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
     const errors = [];
+    await page.addInitScript(() => {
+      const proto = CanvasRenderingContext2D.prototype;
+      const gradient = proto.createRadialGradient;
+      window.siltGradients = 0;
+      proto.createRadialGradient = function (...args) {
+        window.siltGradients++;
+        return gradient.apply(this, args);
+      };
+    });
     page.on('pageerror', error => errors.push(error.message));
     await page.route('**/*', route => {
       const url = new URL(route.request().url());
@@ -24,6 +33,8 @@ const { chromium } = require('playwright');
       await page.goto('https://portfolio.test/index.html');
       await page.locator('[data-theme-choice="'+theme+'"]').evaluate(el => el.click());
       await page.locator('[data-open-pint]').click();
+      assert.deepEqual(await canvas.boundingBox(), await page.locator('.pint-app').boundingBox(),
+        'Phone and touch tablet drinks cover the whole app');
       for (const id of ['lager','amber','stout','carling']) {
         await picker.click();
         assert.ok(await menu.isVisible());
@@ -33,8 +44,13 @@ const { chromium } = require('playwright');
         assert.equal(await menu.isVisible(),false);
         assert.equal(await canvas.getAttribute('data-beer'), id);
         await page.waitForFunction(() => document.querySelector('.pint-canvas').dataset.fill === '1.000');
+        await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
         if (width === 390) await shot(id);
       }
+      const gradients = await page.evaluate(() => window.siltGradients);
+      await page.waitForTimeout(180);
+      assert.equal(await page.evaluate(() => window.siltGradients), gradients,
+        'The animated drink should reuse the sediment texture');
       const slider = page.locator('#pint-tilt');
       await slider.evaluate(el => {el.value = '75'; el.dispatchEvent(new Event('input'));});
       await page.waitForFunction(() => Number(document.querySelector('.pint-canvas').dataset.fill) < .94);

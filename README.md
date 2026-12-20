@@ -107,8 +107,8 @@ Run `node scripts/test-taps.cjs` with Playwright and Chromium to check the menu,
 drink changes, pouring and cancellation on phone and tablet layouts.
 
 The iOS and Android appearances share a Pocket Pint app, inspired by early iPhone
-beer simulators. Drag the glass or use the keyboard-accessible tilt slider to
-pour. Hold the glass or Refill to fill gradually; release to stop. Beer only
+beer simulators. Drag the drink or use the keyboard-accessible tilt slider to
+pour. Hold the drink or Refill to fill gradually; release to stop. Beer only
 leaves when the liquid reaches the downhill rim, retaining the rest at a fixed
 angle. Gravity projection and smoothing keep phone tilt stable and correctly
 orient the surface. Available orientation readings start automatically when
@@ -121,9 +121,12 @@ controls. Rotation is adjusted for portrait and both landscape directions, with 
 flat devices ignored to avoid an unstable screen gravity direction.
 The canvas simulation and sensor listener stop on Back, a theme change, or
 when the page is backgrounded. Reduced motion removes ambient bubbles/slosh.
-On phones the glass fills most of the view. Manual slider/drag rotates the
-glass, scaling it to stay visible; sensor-driven tilt keeps the glass fixed to
-the physical screen. A manual angle takes precedence until returned to neutral.
+On phones and touch-first tablets the screen acts as a rectangular vessel.
+The drink fills the app behind floating controls. On larger mouse-driven screens
+the tapered glass rotates with manual tilt and the stout carries a gold harp.
+A manual angle takes precedence until returned to neutral.
+Carling caches the silt, fish bones and debris at the current vessel size.
+Only moving details such as worms, bubbles and slime need to animate.
 No sensor readings leave the browser and no third-party assets are loaded by
 this app. `src/pint.js` and `src/styles/pint.css` own the simulation and UI;
 `scripts/test-pint-physics.cjs` checks retained volume, rim overflow and sensor

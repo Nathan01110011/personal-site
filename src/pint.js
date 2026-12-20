@@ -11,7 +11,7 @@
   const motionAvailable = window.isSecureContext && typeof window.DeviceOrientationEvent === 'function';
   const permissionRequired = motionAvailable && typeof DeviceOrientationEvent.requestPermission === 'function';
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const mobileLayout = window.matchMedia('(max-width: 767px), (max-height: 500px)');
+  const mobileLayout = window.matchMedia('(max-width: 767px), (max-height: 500px), (pointer: coarse) and (hover: none)');
   let active = false, frame = 0, lastTime = 0, fill = 1, tilt = 0, targetTilt = 0;
   let motionEnabled = false, motionListening = false, motionTimer = 0, permissionAttempt = 0;
   let width = 0, height = 0, pointer = null, foam = 0, slosh = 0, filling = false, fillPulse = 0, manualTilt = false;
@@ -44,8 +44,17 @@
 
   // Debris is painted inside the liquid clip. It disappears as the glass drains.
   const debris = Array.from({ length: 93 }, () => ({ x: Math.random(), y: Math.random() }));
-  function drawSludge(x, y, w, h, now, surface) {
-    const t = reduced.matches ? 0 : now / 1000;
+  // Bake the expensive gradient layers and sediment once at CSS resolution.
+  // The live liquid clip still controls which part is visible during a pour.
+  let sludgeLayer;
+  function makeSludgeLayer(w, h) {
+    const layer = document.createElement('canvas');
+    layer.width = Math.ceil(w);
+    layer.height = Math.ceil(h);
+    const ctx = layer.getContext('2d');
+    const x = 0, y = 0;
+    ctx.fillStyle = beerGradient(ctx, drinks.carling, x, y, w, h);
+    ctx.fillRect(x, y, layer.width, layer.height);
     // Suspended pockets of murky brown silt.
     for (let i = 0; i < 12; i++) {
       const px = x + debris[i].x * w, py = y + debris[i].y * h;
@@ -57,7 +66,7 @@
     }
     for (let i = 0; i < debris.length; i++) {
       const bx = x + w * (.1 + debris[i].x * .8);
-      const by = y + h * (debris[i].y + .012 * Math.sin(t + i));
+      const by = y + h * debris[i].y;
       const r = w * (.005 + i % 5 * .004);
       ctx.fillStyle = ['#1e210ac9','#96731eab','#0b16099c','#b3bb3e77'][i % 4];
       ctx.beginPath();
@@ -66,23 +75,6 @@
         ctx.lineTo(bx + radius * Math.cos(a), by + radius * Math.sin(a));
       }
       ctx.fill();
-      if (i % 7 === 0) {
-        ctx.strokeStyle = '#bc9062'; ctx.lineWidth = Math.max(1.5, w / 90); ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(bx, by);
-        ctx.bezierCurveTo(bx + 16, by - 13, bx - 13, by + 12, bx + 12, by + 13 + Math.sin(t * 4 + i) * 3);
-        ctx.stroke();
-      }
-    }
-    // Viscous trails hang from the floating scum and recede with it.
-    for (let i = 0; i < 13; i++) {
-      const px = x + w * (.05 + .9 * i / 13), py = surface(px);
-      const length = h * (.025 + .11 * debris[i].y + .009 * Math.sin(t + i));
-      const radius = w * (.008 + .012 * debris[i].x);
-      ctx.fillStyle = i % 2 ? '#93a329cc' : '#657318dd';
-      ctx.beginPath(); ctx.moveTo(px - radius * 3, py - 4);
-      ctx.quadraticCurveTo(px, py, px - radius, py + length);
-      ctx.arc(px, py + length, radius, Math.PI, 0, true);
-      ctx.quadraticCurveTo(px, py, px + radius * 3, py - 4); ctx.fill();
     }
     // A sunken fish skeleton.
     ctx.save(); ctx.translate(x + w * .52, y + h * .69); ctx.rotate(-.43); ctx.scale(w / 315, w / 315);
@@ -95,6 +87,40 @@
     ctx.beginPath(); ctx.moveTo(-35,0); ctx.lineTo(-54,-12); ctx.lineTo(-54,12); ctx.fill();
     ctx.beginPath(); ctx.moveTo(28,-17); ctx.lineTo(55,0); ctx.lineTo(28,17); ctx.fill();
     ctx.fillStyle = '#211b08'; ctx.beginPath(); ctx.arc(37,-3,3,0,Math.PI*2); ctx.fill(); ctx.restore();
+    return layer;
+  }
+
+  function drawSludge(x, y, w, h, now, surface) {
+    if (!sludgeLayer || sludgeLayer.width !== Math.ceil(w) || sludgeLayer.height !== Math.ceil(h)) {
+      sludgeLayer = makeSludgeLayer(w, h);
+    }
+    ctx.drawImage(sludgeLayer, x, y, w, h);
+    const t = reduced.matches ? 0 : now / 1000;
+    for (let i = 0; i < debris.length; i += 7) {
+      const bx = x + w * (.1 + debris[i].x * .8);
+      const by = y + h * (debris[i].y + .012 * Math.sin(t + i));
+      ctx.strokeStyle = '#bc9062'; ctx.lineWidth = Math.max(1.5, w / 90); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(bx, by);
+      ctx.bezierCurveTo(bx + 16, by - 13, bx - 13, by + 12, bx + 12, by + 13 + Math.sin(t * 4 + i) * 3);
+      ctx.stroke();
+    }
+    // Viscous trails hang from the floating scum and recede with it.
+    for (let i = 0; i < 13; i++) {
+      const px = x + w * (.05 + .9 * i / 13), py = surface(px);
+      const length = h * (.025 + .11 * debris[i].y + .009 * Math.sin(t + i));
+      const radius = w * (.008 + .012 * debris[i].x);
+      ctx.fillStyle = i % 2 ? '#93a329cc' : '#657318dd';
+      ctx.beginPath(); ctx.moveTo(px - radius * 3, py - 4);
+      ctx.quadraticCurveTo(px, py, px - radius, py + length);
+      ctx.arc(px, py + length, radius, Math.PI, 0, true);
+      ctx.quadraticCurveTo(px, py, px + radius * 3, py - 4); ctx.fill();
+    }
+  }
+
+  function beerGradient(context, drink, x, y, w, h) {
+    const gradient = context.createLinearGradient(x, y, x + w, y + h);
+    drink.colours.forEach((colour, i) => gradient.addColorStop([0,.24,.7,1][i], colour));
+    return gradient;
   }
 
   function glassPath(x, y, w, h) {
@@ -106,15 +132,13 @@
     ctx.quadraticCurveTo(x + w * .14, y + h, x + w * .13, y + h - 12);
     ctx.closePath();
   }
-  function glassSize() {
-    const mobile = mobileLayout.matches;
-    const h = mobile ? Math.max(0, height - 28) : Math.min(height * .78, 540);
-    const w = mobile ? Math.min(width * .90, h * .82) : Math.min(width * .69, h * .60, 320);
-    return { h, w, x: (width - w) / 2, y: mobile ? 12 : height - h - Math.max(16, height * .045) };
+  function vesselSize() {
+    if (mobileLayout.matches) return { x: 0, y: 0, w: width, h: height, screen: true };
+    const h = Math.min(height * .78, 540);
+    const w = Math.min(width * .69, h * .60, 320);
+    return { h, w, x: (width - w) / 2, y: height - h - Math.max(16, height * .045), screen: false };
   }
-  function draw(now, dt) {
-    ctx.clearRect(0, 0, width, height);
-    const { h, w, x, y } = glassSize();
+  function beginGlass(x, y, w, h) {
     // Table and the soft shadow beneath the glass.
     const table = ctx.createLinearGradient(0, height - 22, 0, height);
     table.addColorStop(0, '#79502c'); table.addColorStop(1, '#301c10');
@@ -129,47 +153,9 @@
     glassPath(x, y, w, h);
     ctx.fillStyle = '#ecf6f51a'; ctx.fill();
     ctx.save(); ctx.clip();
-    const liquid = physics.geometry(tilt, w / h, fill);
-    const slope = liquid.slope, level = liquid.level * h;
-    const wave = reduced.matches ? 0 : Math.sin(now / 260) * slosh;
-    // Decorative waves vanish at the rim so they cannot imply unmodelled spills.
-    const surface = xx => y + level + (xx - width / 2) * slope + wave * Math.sin(clamp((xx - x) / w,0,1) * Math.PI) * Math.sin(now / 300);
-    const beer = ctx.createLinearGradient(x, y, x + w, y + h);
-    const drink = drinks[beerId];
-    const stout = beerId === 'stout', sludge = beerId === 'carling';
-    drink.colours.forEach((colour, i) => beer.addColorStop([0,.24,.7,1][i], colour));
-    ctx.beginPath(); ctx.moveTo(x - 2, y + h + 3);
-    for (let i = 0; i <= 40; i++) { const xx = x - 2 + (w + 4) * i / 40; ctx.lineTo(xx, surface(xx)); }
-    ctx.lineTo(x + w + 2, y + h + 3); ctx.closePath(); ctx.fillStyle = beer; ctx.fill();
-    if (fill > .01) {
-      ctx.save(); ctx.clip();
-      if (sludge) drawSludge(x, y, w, h, now, surface);
-      for (const b of bubbles) {
-        if (!reduced.matches) b.y = (b.y + dt * b.speed * (stout ? .28 : sludge ? .45 : 1)) % 1;
-        const bx = x + w * (.08 + b.x * .84), by = y + h * (1 - b.y);
-        ctx.strokeStyle = drink.bubbles; ctx.lineWidth = .7;
-        ctx.beginPath(); ctx.arc(bx, by, b.r * (stout ? .45 : sludge ? 2.6 : 1), 0, Math.PI * 2); ctx.stroke();
-      }
-      ctx.restore();
-      // Creamy foam follows the liquid plane and is clipped by the rim.
-      const head = Math.min(h * (stout ? .095 : .07) + foam, h * .16);
-      ctx.beginPath(); ctx.moveTo(x - 2, surface(x - 2));
-      for (let i = 0; i <= 40; i++) { const xx = x - 2 + (w + 4) * i / 40; ctx.lineTo(xx, surface(xx) - head + Math.sin(i * 1.9) * (stout ? .35 : sludge ? 6 : 2)); }
-      for (let i = 40; i >= 0; i--) { const xx = x - 2 + (w + 4) * i / 40; ctx.lineTo(xx, surface(xx) + (stout ? h * .035 : 2)); }
-      ctx.closePath(); const cream = ctx.createLinearGradient(0, y + level - head, 0, y + level + 2);
-      cream.addColorStop(0, drink.head[0]); cream.addColorStop(1, drink.head[1]); ctx.fillStyle = cream; ctx.fill();
-      for (let i = 0; i < 35; i++) {
-        const xx = x + w * ((i * .618) % 1);
-        const yy = surface(xx) - head * (.15 + ((i * .37) % .7));
-        const radius = stout ? .8 : sludge ? 3 + i % 9 : 1.5 + i % 3;
-        ctx.fillStyle = sludge ? ['#384310','#899b29','#5e6120'][i % 3] : '#fff8';
-        ctx.beginPath(); ctx.arc(xx, yy, radius, 0, Math.PI * 2); ctx.fill();
-        if (sludge) {
-          ctx.fillStyle = '#efff98a8';
-          ctx.beginPath(); ctx.arc(xx - radius * .3, yy - radius * .3, radius * .23, 0, Math.PI * 2); ctx.fill();
-        }
-      }
-    }
+  }
+  function finishGlass(x, y, w, h, stout) {
+    const cx = x + w / 2;
     ctx.restore();
     if (stout) drawHarp(cx, y + h * .41, Math.min(w * .44, h * .29));
     // Reflections stay fixed on the glass while the contents respond to tilt.
@@ -181,7 +167,60 @@
     ctx.beginPath(); ctx.ellipse(width / 2, y, w / 2, Math.max(3, w * .026), 0, 0, Math.PI * 2); ctx.strokeStyle = '#fff9'; ctx.stroke();
     ctx.beginPath(); ctx.ellipse(width / 2, y + h - 7, w * .32, 4, 0, 0, Math.PI * 2); ctx.strokeStyle = '#fff5'; ctx.lineWidth = 4; ctx.stroke();
     ctx.restore();
-    canvas.dataset.glassRotation = (manualTilt ? tilt : 0).toFixed(1);
+  }
+  function draw(now, dt, vessel = vesselSize(), liquid = physics.geometry(tilt, vessel.w / vessel.h, fill, vessel.screen)) {
+    const { x, y, w, h, screen } = vessel;
+    ctx.clearRect(0, 0, width, height);
+    if (!screen) beginGlass(x, y, w, h);
+    const slope = liquid.slope, level = liquid.level * h;
+    const wave = reduced.matches ? 0 : Math.sin(now / 260) * slosh;
+    // Decorative waves vanish at the rim so they cannot imply unmodelled spills.
+    const surface = xx => y + level + (xx - width / 2) * slope + wave * Math.sin(clamp((xx - x) / w,0,1) * Math.PI) * Math.sin(now / 300);
+    const drink = drinks[beerId];
+    const stout = beerId === 'stout', sludge = beerId === 'carling';
+    ctx.beginPath(); ctx.moveTo(x - 2, y + h + 3);
+    for (let i = 0; i <= 40; i++) { const xx = x - 2 + (w + 4) * i / 40; ctx.lineTo(xx, surface(xx)); }
+    ctx.lineTo(x + w + 2, y + h + 3); ctx.closePath();
+    if (!sludge || fill <= .01) {
+      ctx.fillStyle = beerGradient(ctx, drink, x, y, w, h);
+      ctx.fill();
+    }
+    if (fill > .01) {
+      ctx.save(); ctx.clip();
+      if (sludge) drawSludge(x, y, w, h, now, surface);
+      ctx.strokeStyle = drink.bubbles; ctx.lineWidth = .7;
+      ctx.beginPath();
+      for (const b of bubbles) {
+        if (!reduced.matches) b.y = (b.y + dt * b.speed * (stout ? .28 : sludge ? .45 : 1)) % 1;
+        const bx = x + w * (.08 + b.x * .84), by = y + h * (1 - b.y);
+        const radius = b.r * (stout ? .45 : sludge ? 2.6 : 1);
+        ctx.moveTo(bx + radius, by);
+        ctx.arc(bx, by, radius, 0, Math.PI * 2);
+      }
+      ctx.stroke();
+      ctx.restore();
+      // Creamy foam follows the liquid plane and is clipped by the rim.
+      const head = Math.min(h * (stout ? .095 : .07) + foam, h * .16);
+      const foamHeight = screen ? Math.max(head, h * .08 + (sludge ? 7 : 3)) : head;
+      ctx.beginPath(); ctx.moveTo(x - 2, surface(x - 2));
+      for (let i = 0; i <= 40; i++) { const xx = x - 2 + (w + 4) * i / 40; ctx.lineTo(xx, surface(xx) - foamHeight + Math.sin(i * 1.9) * (stout ? .35 : sludge ? 6 : 2)); }
+      for (let i = 40; i >= 0; i--) { const xx = x - 2 + (w + 4) * i / 40; ctx.lineTo(xx, surface(xx) + (stout ? h * .035 : 2)); }
+      ctx.closePath(); const cream = ctx.createLinearGradient(0, y + level - foamHeight, 0, y + level + 2);
+      cream.addColorStop(0, drink.head[0]); cream.addColorStop(1, drink.head[1]); ctx.fillStyle = cream; ctx.fill();
+      for (let i = 0; i < 35; i++) {
+        const xx = x + w * ((i * .618) % 1);
+        const yy = surface(xx) - foamHeight * (.15 + ((i * .37) % .7));
+        const radius = stout ? .8 : sludge ? 3 + i % 9 : 1.5 + i % 3;
+        ctx.fillStyle = sludge ? ['#384310','#899b29','#5e6120'][i % 3] : '#fff8';
+        ctx.beginPath(); ctx.arc(xx, yy, radius, 0, Math.PI * 2); ctx.fill();
+        if (sludge) {
+          ctx.fillStyle = '#efff98a8';
+          ctx.beginPath(); ctx.arc(xx - radius * .3, yy - radius * .3, radius * .23, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+    if (!screen) finishGlass(x, y, w, h, stout);
+    canvas.dataset.glassRotation = (!screen && manualTilt ? tilt : 0).toFixed(1);
     canvas.dataset.fill = fill.toFixed(3);
     canvas.dataset.tilt = tilt.toFixed(1);
     canvas.dataset.rim = liquid.rim.toFixed(5);
@@ -199,13 +238,14 @@
     const adding = filling || fillPulse > 0;
     fillPulse = Math.max(0, fillPulse - dt);
     if (adding) { fill = Math.min(1, fill + dt * .24); foam = Math.min(12, foam + dt * 5); }
-    const { w, h } = glassSize();
-    const liquid = physics.geometry(tilt, w / h, fill);
+    const vessel = vesselSize();
+    const liquid = physics.geometry(tilt, vessel.w / vessel.h, fill, vessel.screen);
     const remaining = physics.retained(fill, liquid.capacity, dt);
+    const previous = fill;
     fill = remaining;
-    if (fill < .0005 && liquid.capacity === 0) { fill = 0; status.textContent = 'Empty! Hold the glass to fill.'; }
+    if (fill < .0005 && liquid.capacity === 0) { fill = 0; status.textContent = 'Empty! Hold to fill.'; }
     foam = Math.max(0, foam - dt * 2); slosh = Math.max(0, slosh - dt * 4);
-    draw(now, dt);
+    draw(now, dt, vessel, previous === fill ? liquid : undefined);
     if (!reduced.matches || Math.abs(tilt - targetTilt) > .01 || adding || fill > liquid.capacity + .00001) frame = requestAnimationFrame(tick);
   }
   function animate() { if (active && !menu.open && !document.hidden && !frame) { lastTime = 0; frame = requestAnimationFrame(tick); } }
@@ -232,10 +272,12 @@
   function resize() {
     if (!active) return;
     const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
     width = rect.width; height = rect.height;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // Limit the full-screen bitmap on high-density devices. Controls stay native.
+    const dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(900000 / (width * height)));
     canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); animate();
+    ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0); animate();
   }
   function orientation(event) {
     if (!active || document.hidden || menu.open) return;
@@ -258,7 +300,7 @@
   function listenMotion() {
     if (!motionAvailable || motionListening || !active || document.hidden) return;
     window.addEventListener('deviceorientation', orientation); motionListening = true;
-    motionTimer = window.setTimeout(() => { if (active) status.textContent = 'No tilt data yet. Try dragging the glass.'; }, 2500);
+    motionTimer = window.setTimeout(() => { if (active) status.textContent = 'No tilt data yet. Drag to pour.'; }, 2500);
   }
   function stopMotion() {
     window.removeEventListener('deviceorientation', orientation); motionListening = false; clearTimeout(motionTimer);
@@ -357,10 +399,11 @@
   }
   function selectTap(tap) {
     beerId = tap.dataset.beer;
+    if (beerId !== 'carling') sludgeLayer = null;
     const name = tap.textContent.trim();
     const description = {
       lager: 'golden lager', amber: 'copper amber ale',
-      stout: 'dark stout with a creamy head and a gold harp on the glass',
+      stout: 'dark stout with a creamy head',
       carling: 'Carling, a joke pint of green sludge with worms and fish bones'
     };
     picker.querySelector('span').textContent = name;
@@ -399,6 +442,7 @@
   document.addEventListener('nathan:windowopen', sync);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { endInput(); stopMotion(); if (frame) cancelAnimationFrame(frame); frame = 0; lastTime = 0; } else sync(); });
   window.addEventListener('blur', endInput);
+  mobileLayout.addEventListener('change', resize);
   window.addEventListener('resize', resize, { passive: true }); reduced.addEventListener('change', animate);
   motionButton.hidden = !permissionRequired;
   sync();
