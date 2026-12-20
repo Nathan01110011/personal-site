@@ -3,9 +3,11 @@
 My personal homepage, with two profile shortcuts and five retro OS appearances:
 Windows 98, Classic Mac (Platinum), Ubuntu (GNOME 2), Android, and iOS 6.
 
-The first visit selects an appearance from the browser's reported OS. All
-desktop Linux distributions use Ubuntu. Android is checked before Linux, and
-desktop-mode iPads are distinguished from Macs. Unknown devices use Windows.
+Automatic uses the browser's reported OS. Some Android tablets request desktop
+sites and identify as Linux. When Linux is reported with multitouch and a
+coarse primary pointer without hover, Automatic chooses Android. Other Linux
+devices and ChromeOS use Ubuntu. Desktop-mode iPads use iOS. Unknown devices
+use Windows.
 A manual choice is saved locally; **Automatic** clears it and follows the OS.
 
 Switch appearances from **Start** on Windows, the **Mac / Appearance** menu on
