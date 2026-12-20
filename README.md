@@ -136,6 +136,11 @@ simulated orientation events, lifecycle and reduced motion.
 
 ## Angry Nathan
 
+The dotted guide previews the shot up to the first likely collision, including
+air resistance. It works with drag, sliders and arrow keys. Clear a level in
+one shot for three stars, two shots for two stars or three or four shots for
+one star. The level picker shows the best rating saved in this browser.
+
 Both mobile appearances also include Angry Nathan: drag Nathan’s photo head
 back from the slingshot and release to knock down server/crate towers and
 squash bugs. There are eight selectable levels and four heads per attempt.

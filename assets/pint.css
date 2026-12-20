@@ -54,48 +54,67 @@
 
 .pint-app .tap-picker { font-size: 14px; padding-inline: 8px; }
 .tap-picker::after { content: ''; display: inline-block; border: 4px solid transparent; border-top-color: currentColor; margin: 0 0 -2px 6px; }
+/* A two-colour pub list with enamel pump clips. */
 #tap-menu {
-  width: min(540px, 96vw); max-width: 96vw; max-height: 94dvh; padding: 16px 8px;
-  color: #ffe6ae; text-align: center; border: 3px double #c7964b; border-radius: 9px;
-  background: radial-gradient(ellipse at top, #af6c2f42, #0f0603ad),
-    repeating-linear-gradient(92deg, #351508 0, #562712 4px, #421d0f 7px, #612f16 10px, #452112 17px);
-  box-shadow: inset 0 0 0 5px #1e0d07, inset 0 0 30px #100603, 0 10px 40px #000b;
+  --ink: #163c34;
+  --red: #a83222;
+  width: min(366px,94vw); max-width: 94vw; max-height: 94dvh;
+  margin: auto; padding: 13px 20px 10px; text-align: center;
+  color: var(--ink); background: #f8f0d8; text-shadow: none;
+  border: 5px solid #f8f0d8; outline: 1px solid var(--ink); outline-offset: -7px;
+  box-shadow: 0 8px 24px #0007;
 }
-#tap-menu::backdrop { background: #0c0604b8; backdrop-filter: blur(4px); }
-#tap-heading { margin: 0; font: bold 26px Georgia,serif; letter-spacing: .04em; text-shadow: 0 2px 2px #000; }
-#tap-heading::before, #tap-heading::after { content: '✦'; font-size: 16px; color: #d8a054; margin: 0 12px; vertical-align: 3px; }
-.tap-bank {
-  display: flex; position: relative; margin: 14px 0 18px;
-  --brass: linear-gradient(90deg,#653410,#efba5a 20%,#fff6be 35%,#b57322 65%,#774016 85%,#efc36d);
+#tap-menu::backdrop { background: #07160dc4; }
+#tap-heading {
+  display: flex; justify-content: center; align-items: center; gap: 15px;
+  margin: 0; padding-bottom: 8px; border-bottom: 4px double;
 }
-.tap-bank::before { content: ''; position: absolute; inset: auto 2% 66px; height: 26px; border-radius: 8px; background: linear-gradient(#815219,#ffe7a1 21%,#c08129 42%,#643114 81%,#d9a74d); box-shadow: 0 5px 6px #0008; }
+#tap-heading b { font: bold italic 39px/.95 Georgia,serif; letter-spacing: -1.5px; }
+#tap-menu button {
+  color: inherit; background: none; box-shadow: none; border: none; border-radius: 0; text-shadow: none;
+}
 #tap-menu [data-beer] {
-  flex: 1; min-width: 0; padding: 0 2px; display: flex; align-items: center; flex-direction: column;
-  background: none; border: 0; box-shadow: none; position: relative; color: #ffedb8;
+  display: grid; align-items: center; grid-template-columns: 47px 1fr 20px; gap: 10px;
+  width: 100%; min-height: 77px; padding: 8px 1px; text-align: left;
+  border-bottom: 1px dotted #163c3499;
 }
-[data-beer="lager"] { --badge: #b56103; }
-[data-beer="amber"] { --badge: #8e2512; }
-[data-beer="stout"] { --badge: #181414; }
-[data-beer="carling"] { --badge: #475018; }
-.tap-badge {
-  width: 85%; max-width: 82px; aspect-ratio: .82; display: grid; place-items: center;
-  border-radius: 50%; background: linear-gradient(155deg,#ffffff34,transparent 46%,#0006),var(--badge);
-  border: 3px solid #d69f49; box-shadow: 0 0 0 2px #301708, inset 0 0 0 2px #210f07,inset 0 0 0 3px #ffe3a0,0 5px 8px #0009;
-  z-index: 1;
+#tap-menu [data-beer]::after {
+  content: ''; width: 14px; height: 14px; border: 1px solid #163c3480;
 }
-.tap-badge svg { width: 72%; fill: currentColor; filter: drop-shadow(0 2px 1px #160801); }
-.tap-spout { width: 15px; height: 54px; margin-bottom: 12px; background: var(--brass); position: relative; box-shadow: 1px 3px 5px #000a; }
-.tap-spout::before { content: ''; position: absolute; top: 11px; left: -8px; width: 31px; height: 26px; border-radius: 40%; background: radial-gradient(circle at 40% 30%,#fff7ce,#b47c2f 42%,#623110 65%,#f4c470); border: 1px solid #391705; }
-.tap-spout::after { content: ''; position: absolute; bottom: 0; left: -2px; width: 19px; height: 5px; background: var(--brass); border-block: 1px solid #653817; }
-#tap-menu .tap-label { display: grid; place-items: center; width: 100%; min-height: 38px; border: 1px solid #b18749; border-radius: 3px; background: #211411; font: bold clamp(13px,3.5vw,17px) Georgia,serif; }
-#tap-menu [aria-pressed="true"] .tap-label { color: #331909; background: linear-gradient(#fff1b6,#d29945); text-shadow: 0 1px #fff8; }
-#tap-menu [aria-pressed="true"] .tap-badge { border-color: #ffdf76; box-shadow: 0 0 13px #ffbc4d, inset 0 0 0 2px #210f07,inset 0 0 0 3px #ffe3a0; }
-#tap-menu [data-beer]:is(:active,:focus-visible) .tap-badge { transform: translateY(5px); }
-#tap-menu .tap-dismiss { background: #2d160c; border: 1px solid #af8140; padding-inline: 24px; color: #ffe6ae; }
-@media (max-height: 410px) {
-  #tap-menu { padding-block: 9px; }
-  .tap-bank { margin: 6px 0 10px; }
-  .tap-badge { max-width: 52px; }
+#tap-menu [aria-pressed="true"]::after {
+  content: ''; border: 0; width: 23px; height: 21px;
+  background: #194d99; transform: rotate(-11deg);
+  clip-path: polygon(0 40%, 32% 66%, 95% 0, 100% 6%, 35% 96%, 21% 87%);
+}
+#tap-menu button:hover { background: #163c340b; }
+#tap-menu button:focus-visible { outline: 2px solid var(--red); outline-offset: -2px; }
+.tap-label { display: block; font: bold 22px/1.05 Georgia,serif; letter-spacing: -.5px; }
+.tap-copy small { display: block; margin-top: 3px; font: italic 14px/1.1 Georgia,serif; color: #534938; }
+.pump-clip {
+  display: grid; place-items: center; width: 43px; height: 47px; color: #fff0bc;
+  background: #175453; border-radius: 50% 50% 5px 5px; border: 2px solid #153d35;
+  box-shadow: inset 0 0 0 2px #ebc65d;
+}
+.pump-clip svg { width: 74%; fill: currentColor; }
+[data-beer="amber"] .pump-clip {
+  background: #a4351a; border-color: #712512; width: 45px; height: 45px;
+  border-radius: 50%; box-shadow: inset 0 0 0 2px #fff0bc, inset 0 0 0 4px #a4351a, inset 0 0 0 5px #eaa448;
+}
+[data-beer="stout"] .pump-clip {
+  background: #191b19; border-color: #191b19; color: #efc368;
+  border-radius: 3px 3px 50% 50%; box-shadow: inset 0 0 0 1px;
+}
+[data-beer="carling"] .pump-clip {
+  background: #ddcc73; color: #302c1c; border: 2px dashed; border-radius: 0;
+  height: 36px; transform: rotate(-8deg); box-shadow: 1px 2px #0002;
+}
+[data-beer="carling"] small { color: var(--red); }
+#tap-menu .tap-dismiss { margin-top: 4px; padding: 5px 18px; font: bold 14px 'Courier New',monospace; text-decoration: underline; }
+@media (max-height: 510px) {
+  #tap-menu { width: min(660px,94vw); padding-block: 6px; }
+  #tap-heading b { font-size: 38px; }
+  .tap-bank { display: grid; grid-template-columns: repeat(2,1fr); gap: 0 16px; }
+  #tap-menu [data-beer] { min-height: 64px; gap: 5px; }
 }
 
 /* On touch devices the screen is the vessel. Let the drink extend under the controls. */
