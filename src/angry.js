@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const {Engine,Bodies,Body,Composite,Events,Vector,Sleeping} = window.Matter;
+  const {Engine,Bodies,Body,Composite,Events,Vector,Sleeping,Vertices,Collision} = window.Matter;
   const app = document.querySelector('.angry-app'), canvas = app.querySelector('canvas'), ctx = canvas.getContext('2d');
   const status=app.querySelector('.angry-state'), scoreLabel=app.querySelector('.angry-score'), shotsLabel=app.querySelector('.angry-shots');
   const fireButton=app.querySelector('.angry-fire'), nextButton=app.querySelector('.angry-next'), banner=app.querySelector('.angry-banner');
@@ -95,8 +95,22 @@
     rectangle(x,floor()-tall-7,120,14);rectangle(x,floor()-tall-38,42,48,'server');
     bug(x,floor()-tall-84);
   }
+  // Convex outline traced from the visible portrait at its in-game height.
+  const headHeight = 78, launchSpin = .04;
+  const outline = [
+    [-27,-15],[-25,-24],[-19,-32],[-10,-36],[2,-38],[10,-35],
+    [20,-26],[24,-15],[26,-4],[27,16],[24,25],[16,36],
+    [10,38],[2,36],[-9,30],[-23,13],[-26,6]
+  ].map(([x,y])=>({x,y}));
+  const centre = Vertices.centre(outline);
+  const reach = Math.max(...outline.map(p=>Math.hypot(p.x-centre.x,p.y-centre.y)));
+  // Keep the original launch mass so the same shots can still topple towers.
+  const makeHead = (x,y) => Bodies.fromVertices(x,y,[outline.slice()],{
+    restitution:.24, friction:.6, frictionAir:.004, density:24/Vertices.area(outline)
+  });
+  const preview = makeHead(0,0); // Never added to the physics world.
   function newHead() {
-    head=Bodies.circle(anchor.x,anchor.y,31,{restitution:.24,friction:.6,frictionAir:.004,density:.008});
+    head=makeHead(anchor.x,anchor.y);
     Body.setStatic(head,true);
     head.plugin={type:'head'};Composite.add(engine.world,head);
     launched=false;shotTime=0;settledTime=0;trail=[];fireButton.disabled=shots===0||won;
@@ -175,7 +189,7 @@
     recoil = { x: head.position.x - anchor.x, y: head.position.y - anchor.y + 12 };
     shots--;launched=true;shotTime=0;settledTime=0;drag=null;
     // Restore a dynamic, awake projectile before applying the launch velocity.
-    Body.setStatic(head,false);Sleeping.set(head,false);Body.setVelocity(head,velocity);Body.setAngularVelocity(head,.04);
+    Body.setStatic(head,false);Sleeping.set(head,false);Body.setVelocity(head,velocity);Body.setAngularVelocity(head,launchSpin);
     fireButton.disabled=true;status.textContent='Incoming Nathan!';updateHud();animate();
   }
   const readouts = app.querySelectorAll('.aim-value');
@@ -197,30 +211,31 @@
   function drawAim(bodies) {
     let { x, y } = head.position;
     const v = velocityForAim();
-    const radius = head.circleRadius;
+    let angle = 0, spin = launchSpin;
     const gravity = engine.gravity.y * engine.gravity.scale * (1000/60)**2;
     for (let i = 1; i <= 130; i++) {
       v.x *= 1-head.frictionAir;
       v.y = v.y * (1-head.frictionAir) + gravity;
       x += v.x; y += v.y;
-      if (x < 0 || x > W || y + radius > floor()) break;
-      let hit = false;
+      spin *= 1-head.frictionAir;
+      angle += spin;
+      if (x < 0 || x > W) break;
+      let hit = false, positioned = false;
       for (const body of bodies) {
-        if (body === head || body.plugin.type === 'ground') continue;
-        // Skip the detailed shape test for obstacles outside the head's reach.
+        if (body === head) continue;
         const { min, max } = body.bounds;
-        if (x + radius < min.x || x - radius > max.x ||
-            y + radius < min.y || y - radius > max.y) continue;
-        const dx = x - body.position.x, dy = y - body.position.y;
-        if (body.circleRadius) {
-          hit = dx*dx + dy*dy < (radius+body.circleRadius)**2;
-        } else {
-          const c = Math.cos(body.angle), s = Math.sin(body.angle);
-          const u = Math.max(0, Math.abs(dx*c+dy*s) - body.plugin.w/2);
-          const w = Math.max(0, Math.abs(dy*c-dx*s) - body.plugin.h/2);
-          hit = u*u + w*w < radius*radius;
+        if (x + reach < min.x || x - reach > max.x ||
+            y + reach < min.y || y - reach > max.y) continue;
+        // Only transform the preview when something is within reach.
+        if (!positioned) {
+          Body.setPosition(preview,{x,y});
+          Body.setAngle(preview,angle);
+          positioned = true;
         }
-        if (hit) break;
+        if (Collision.collides(preview,body)) {
+          hit = true;
+          break;
+        }
       }
       if (i % 3 === 0 || hit) {
         circle(x,y,hit ? 7 : 4.5,'#18394699');
@@ -248,8 +263,8 @@
   function drawHead(body) {
     ctx.save();ctx.translate(body.position.x,body.position.y);ctx.rotate(body.angle);
     if(portrait.width){
-      const height=78,width=height*portrait.width/portrait.height;
-      ctx.drawImage(portrait,-width/2,-height/2,width,height);
+      const height=headHeight,width=height*portrait.width/portrait.height;
+      ctx.drawImage(portrait,-width/2-centre.x,-height/2-centre.y,width,height);
     } else {ctx.fillStyle='#553521';ctx.font='bold 21px Arial';ctx.textAlign='center';ctx.fillText('N',0,7);}
     ctx.restore();
   }

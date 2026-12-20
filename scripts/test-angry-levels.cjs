@@ -46,9 +46,17 @@ const path=require('node:path');
    }
    // Real slider/button shots, through the game's collision handlers, clear every level.
    await page.setViewportSize({width:390,height:844});
-   const solutions=[[[30,55]],[[30,55]],[[15,55]],[[30,40]],[[30,55]],[[30,55],[5,65]],[[30,55]],[[30,55]]];
+   const solutions=[[[30,40]],[[30,55]],[[30,50]],[[30,40]],[[30,55]],[[30,55],[5,65]],[[30,55]],[[30,55]]];
    for(let i=0;i<8;i++){
     await choose(i);const initial=await inspect();
+    if(i===0) {
+     const shape=await page.evaluate(()=>{
+      const head=Matter.Composite.allBodies(testEngine.world).find(b=>b.plugin.type==='head');
+      const inside=(dx,dy)=>Matter.Vertices.contains(head.vertices,{x:head.position.x+dx,y:head.position.y+dy});
+      return [inside(0,-34),inside(10,35),inside(-29,0),inside(-17,23)];
+     });
+     assert.deepEqual(shape,[true,true,false,false],'Hair and chin collide while empty space beside the cheek and jaw stays clear');
+    }
     for(const [angle,power] of solutions[i]){
      await page.evaluate(({angle,power})=>{
       document.querySelector('.angry-angle').value=String(angle);document.querySelector('.angry-power').value=String(power);
