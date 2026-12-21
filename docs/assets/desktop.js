@@ -455,6 +455,7 @@
     maximize.setAttribute('aria-pressed', String(expanded));
     maximize.setAttribute('aria-label', expanded ? 'Restore window size' : 'Maximize window');
     maximize.title = expanded ? 'Restore size' : 'Maximize';
+    statusInfo.textContent = expanded && appearance.theme === 'windows' ? '6 items' : '5 shortcuts';
     applyWindowOffset();
     if (!expanded) window.requestAnimationFrame(clampWindowOffset);
   });
