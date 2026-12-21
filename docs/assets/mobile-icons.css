@@ -57,3 +57,8 @@
 @media (min-width: 768px) {
   :is([data-theme="ios"], [data-theme="android"]) .profiles { --app-icon-size: 80px; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 20px; }
 }
+
+/* Give the two games their own last row when a tablet has room for it. */
+@media (min-width: 768px) and (min-height: 610px) {
+  :is([data-theme="ios"], [data-theme="android"]) .profiles .games-start { grid-column-start: 1; }
+}

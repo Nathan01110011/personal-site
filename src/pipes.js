@@ -1,6 +1,5 @@
 (() => {
   'use strict';
-  const launcher = document.getElementById('pipes-launch');
   const directions = [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
   const colours = [[255,33,14],[32,230,70],[31,107,255],[255,178,10],[215,33,249],[15,216,233]];
   const pick = list => list[Math.floor(Math.random()*list.length)];
@@ -59,11 +58,29 @@
       }
       ctx.putImageData(image,0,0,left,top,right-left,bottom-top);
     }
-    return {draw,fits,columns:Math.floor(w/unit),rows:Math.floor(h/unit)};
+    function portrait(point,head) {
+      const [x,y,z] = project(point);
+      const size = Math.ceil(radius*3.8);
+      const stamp = document.createElement('canvas');
+      stamp.width = stamp.height = size;
+      const brush = stamp.getContext('2d');
+      brush.drawImage(head,0,0,size,size);
+      const data = brush.getImageData(0,0,size,size).data;
+      const left = Math.round(x-size/2), top = Math.round(y-size/2);
+      for (let j=0;j<size;j++) for (let i=0;i<size;i++) {
+        if (left+i<0 || left+i>=w || top+j<0 || top+j>=h) continue;
+        const index=(top+j)*w+left+i, src=4*(j*size+i);
+        if (data[src+3]<128 || depth[index]>z+radius*1.5) continue;
+        depth[index]=z+radius*1.5;
+        pixels.set(data.subarray(src,src+4),4*index);
+      }
+      ctx.putImageData(image,0,0,left,top,size,size);
+    }
+    return {draw,portrait,fits,columns:Math.floor(w/unit),rows:Math.floor(h/unit)};
   }
 
-  function scene(canvas) {
-    const {draw,fits,columns,rows} = renderer(canvas);
+  function scene(canvas,cameo) {
+    const {draw,portrait,fits,columns,rows} = renderer(canvas);
     const used = new Set();
     let shade = Math.floor(Math.random()*colours.length);
     const free = p => fits(p) && !used.has(p.join());
@@ -116,7 +133,11 @@
       const end=Math.min(1,pipe.t+dt);
       while(pipe.t<end) {
         const t=pipe.turn ? Math.min(end,pipe.t+.04) : end;
-        if(pipe.joint && pipe.t<.5 && t>=.5) draw(pipe.p,pipe.p,colour,1.38);
+        if(pipe.joint && pipe.t<.5 && t>=.5) {
+          const head=cameo();
+          if (head) portrait(pipe.p,head);
+          else draw(pipe.p,pipe.p,colour,1.38);
+        }
         draw(pipe.point(pipe.t),pipe.point(t),colour);
         pipe.t=t;
       }
@@ -129,40 +150,5 @@
     };
   }
 
-  launcher.addEventListener('click',activation=>{
-    if (!launcher.getClientRects().length) return;
-    const screen=document.createElement('dialog');
-    screen.id='pipes-screen';
-    screen.setAttribute('aria-label','Pipes screensaver. Move the pointer or press any key to exit.');
-    const canvas=document.createElement('canvas');
-    screen.append(canvas);
-    document.body.append(screen);
-    screen.showModal();
-    let tick=scene(canvas), frame, last=performance.now();
-    function animate(now) {
-      if(!tick(Math.min(.06,(now-last)/1000))) tick=scene(canvas);
-      last=now;
-      frame=requestAnimationFrame(animate);
-    }
-    frame=requestAnimationFrame(animate);
-    const events=new AbortController();
-    function exit(event) {
-      if (event.type==='keydown' && event.repeat) return;
-      // Some browsers report a stationary pointer again when the modal opens.
-      if (event.type==='pointermove' && activation.detail &&
-          event.clientX===activation.clientX && event.clientY===activation.clientY) return;
-      if (event.cancelable) event.preventDefault();
-      event.stopPropagation();
-      events.abort();
-      cancelAnimationFrame(frame);
-      screen.close();
-      screen.remove();
-    }
-    const options={capture:true,signal:events.signal};
-    for(const type of ['pointermove','pointerdown','keydown','wheel','blur'])
-      window.addEventListener(type,exit,{...options,passive:false});
-    screen.addEventListener('cancel',exit,options);
-    document.addEventListener('nathan:themechange',exit,options);
-    window.addEventListener('resize',()=>{ tick=scene(canvas); },options);
-  });
+  window.NathanPipes = scene;
 })();

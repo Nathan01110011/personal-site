@@ -128,19 +128,28 @@
   align-items: start;
   align-content: start;
 }
-#pipes-launch { display: none; }
-[data-theme="windows"] #home-window.maximized #pipes-launch {
-  display: inline-flex;
-  width: 104px;
-  flex: none;
-  margin: auto 0 0 auto;
+.desktop-extras, .desktop-extras > button { display: none; }
+:is([data-theme="windows"],[data-theme="mac"],[data-theme="ubuntu"]) #home-window.maximized .desktop-extras {
+  display: flex; align-items: end; flex: none; margin: auto 0 0 auto; gap: 8px;
 }
-#pipes-screen {
+[data-theme="windows"] #pipes-launch, [data-theme="mac"] #toast-launch,
+[data-theme="ubuntu"] :is(#matrix-launch,#compiz) {
+  display: inline-flex; width: 104px;
+}
+.desktop-extras svg, .desktop-extras canvas { width: 64px; height: 64px; }
+#toast-launch canvas { width: 84px; image-rendering: pixelated; }
+#compiz { position: relative; }
+#compiz::after {
+  content: ""; position: absolute; right: 16%; top: 5%; width: 11px; height: 11px;
+  background: #aba69e; border: 1px solid #645d51; border-radius: 50%; box-shadow: inset 0 2px 3px #fff9;
+}
+#compiz[aria-pressed="true"]::after { background: #7bc615; border-color: #426509; box-shadow: inset 0 2px 3px #fffb, 0 0 4px #8ae500; }
+.saver-screen {
   position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none;
   margin: 0; padding: 0; border: none; overflow: hidden; background: black; cursor: none;
 }
-#pipes-screen canvas { display: block; width: 100%; height: 100%; cursor: none; touch-action: none; }
-#pipes-screen::backdrop { background: black; }
+.saver-screen canvas { display: block; width: 100%; height: 100%; cursor: none; touch-action: none; }
+.saver-screen::backdrop { background: black; }
 
 /* Compact folders leave room for the file in short landscape windows. */
 @media (max-height: 510px), (max-width: 359px), (max-width: 670px) and (max-height: 620px) {
@@ -153,10 +162,15 @@
     width: 52px; height: 52px; flex-basis: 52px; background-size: contain;
   }
   #home-window.maximized .profile { padding: 4px 0; gap: 3px; font-size: 12px; }
-  #home-window.maximized #pipes-launch svg { width: 44px; height: 44px; }
+  #home-window.maximized .desktop-extras svg { width: 44px; height: 44px; }
+  #home-window.maximized #toast-launch canvas { width: 58px; height: 44px; }
 }
+/* Keep both Ubuntu controls visible alongside the icon grid. */
 @media (min-width: 610px) and (max-height: 510px) {
-  [data-theme="windows"] #home-window.maximized .directory { flex-direction: row; }
-  [data-theme="windows"] #home-window.maximized .profiles { flex: 1; }
-  [data-theme="windows"] #home-window.maximized #pipes-launch { width: 82px; }
+  #home-window.maximized .directory { flex-direction: row; }
+  #home-window.maximized .profiles { flex: 1; }
+  #home-window.maximized .desktop-extras button { width: 82px; }
 }
+
+[data-theme="ubuntu"] .window { transform-origin: top center; }
+[data-theme="ubuntu"] .app-window:not(.maximized) { transform: var(--wobble,none); }

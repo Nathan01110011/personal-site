@@ -14,7 +14,10 @@ const {chromium}=require('playwright');
    for(const [width,height] of [[320,640],[390,844],[844,390],[1366,900]]){
     await page.setViewportSize({width,height});await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);
     await page.evaluate(theme=>document.querySelector('[data-theme-choice="'+theme+'"]').click(),theme);
-    assert.equal(await page.locator('.profiles > li').first().locator('[data-open-profile]').count(),1,'Profile is first');
+    const mobile=['ios','android'].includes(theme);
+    assert.deepEqual(await page.locator('.profiles .profile-label:visible').allTextContents(),mobile
+      ? ['Settings','LinkedIn','Profile','CV Notes','GitHub','Music','Pocket Pint','Angry Nathan']
+      : ['Profile','GitHub','LinkedIn','CV Notes','Music']);
     if(width===1366) await page.locator('.app-icon-profile').screenshot({path:path.join(out,theme+'-icon.png')});
     await page.locator('.profiles [data-open-profile]').click();
     assert.equal(await page.locator('.profile-card').isVisible(),true);

@@ -11,6 +11,11 @@
   const background = Array.from(document.querySelectorAll('[data-menu-background]'));
   const directory = document.querySelector('.directory');
   const profiles = document.querySelector('.profiles');
+  // Move the actual shortcuts so keyboard and screen reader order match the grid.
+  const desktopIcons = Array.from(profiles.children);
+  const mobileIcons = ['#mobile-settings','.app-icon-linkedin','[data-open-profile]',
+    '[data-open-cv]','.app-icon-github','[data-open-music]','[data-open-pint]','[data-open-angry]']
+    .map(selector=>profiles.querySelector(selector).closest('li'));
   const cvNotes = document.querySelector('.cv-notes');
   const musicPlayer = document.querySelector('.music-player');
   const profileCard = document.querySelector('.profile-card');
@@ -23,13 +28,54 @@
   let windowOffset = { x: 0, y: 0 };
   let dragState = null;
 
+  // The title bar tracks the pointer directly. A damped spring lets the
+  // opposite edge lag behind and rebound without changing layout coordinates.
+  const compiz = document.getElementById('compiz');
+  const springs = new WeakMap();
+  compiz.addEventListener('click', () => {
+    const on = compiz.getAttribute('aria-pressed') !== 'true';
+    compiz.setAttribute('aria-pressed',String(on));
+    statusInfo.textContent = 'Wobbly Windows ' + (on ? 'enabled' : 'disabled');
+  });
+  function wobble(shell,dx,dy) {
+    if (appearance.theme !== 'ubuntu' || compiz.getAttribute('aria-pressed') !== 'true') return;
+    let spring = springs.get(shell);
+    if (!spring) {
+      spring = {x:0,y:0,vx:0,vy:0,time:performance.now()};
+      springs.set(shell,spring);
+      requestAnimationFrame(tick);
+    }
+    const limit = n => Math.max(-65,Math.min(65,n));
+    spring.x=limit(spring.x-dx);
+    spring.y=limit(spring.y-dy);
+    function tick(now) {
+      const s=spring, dt=Math.max(0,Math.min(.032,(now-s.time)/1000));
+      s.time=now;
+      s.vx-=(290*s.x+11*s.vx)*dt;
+      s.vy-=(290*s.y+11*s.vy)*dt;
+      s.x+=s.vx*dt;
+      s.y+=s.vy*dt;
+      if (Math.hypot(s.x,s.y,s.vx/15,s.vy/15)<.15 || shell.hidden ||
+          shell.classList.contains('maximized') || appearance.theme!=='ubuntu' ||
+          compiz.getAttribute('aria-pressed')!=='true') {
+        shell.style.removeProperty('--wobble');
+        springs.delete(shell);
+        return;
+      }
+      const height=Math.max(320,shell.offsetHeight);
+      shell.style.setProperty('--wobble',
+        'perspective(1400px) rotateX('+(-s.y*.09)+'deg) skewX('+Math.atan(s.x/height)+'rad) scaleY('+(1+s.y/height)+')');
+      requestAnimationFrame(tick);
+    }
+  }
+
   const desktopTheme = () => ['windows', 'mac', 'ubuntu'].includes(appearance.theme);
   function applyWindowOffset() {
     if (!desktopTheme() || home.classList.contains('maximized')) {
       home.style.transform = '';
       return;
     }
-    home.style.transform = `translate3d(${windowOffset.x}px, ${windowOffset.y}px, 0)`;
+    home.style.transform = `translate3d(${windowOffset.x}px, ${windowOffset.y}px, 0) var(--wobble, )`;
   }
   function desktopInsets() {
     return {
@@ -169,9 +215,11 @@
     });
     bar.addEventListener('pointermove', event => {
       if (!drag || event.pointerId !== drag.id) return;
+      const {x,y} = app;
       app.x = drag.originX + event.clientX - drag.x;
       app.y = drag.originY + event.clientY - drag.y;
       placeApp(app);
+      wobble(shell,app.x-x,app.y-y);
     });
     function finishDrag(event) {
       if (!drag || event.pointerId !== drag.id) return;
@@ -192,7 +240,7 @@
       return;
     }
     const { top, bottom } = desktopInsets();
-    const bounds = app.shell.getBoundingClientRect();
+    const bounds = {width:app.shell.offsetWidth,height:app.shell.offsetHeight};
     if (!app.placed) {
       app.x = (window.innerWidth - bounds.width) / 2 + (app === apps.music ? 110 : -100);
       app.y = top + (app === apps.music ? 34 : 70);
@@ -378,6 +426,8 @@
     setDesktopVisible(false);
     const mobileView = activeView;
     if (desktopTheme()) activeView = 'home';
+    const icons = desktopTheme() ? desktopIcons : mobileIcons;
+    if (profiles.firstElementChild !== icons[0]) profiles.append(...icons);
     arrangeApps();
     showView(desktopTheme() ? 'home' : mobileView, false);
     document.querySelector('.path').textContent = themePath();
@@ -455,7 +505,7 @@
     maximize.setAttribute('aria-pressed', String(expanded));
     maximize.setAttribute('aria-label', expanded ? 'Restore window size' : 'Maximize window');
     maximize.title = expanded ? 'Restore size' : 'Maximize';
-    statusInfo.textContent = expanded && appearance.theme === 'windows' ? '6 items' : '5 shortcuts';
+    statusInfo.textContent = expanded ? (appearance.theme === 'ubuntu' ? '7 items' : '6 items') : '5 shortcuts';
     applyWindowOffset();
     if (!expanded) window.requestAnimationFrame(clampWindowOffset);
   });
@@ -469,9 +519,11 @@
   });
   titleBar.addEventListener('pointermove', event => {
     if (!dragState || event.pointerId !== dragState.pointerId) return;
+    const {x,y} = windowOffset;
     windowOffset.x = dragState.originX + event.clientX - dragState.startX;
     windowOffset.y = dragState.originY + event.clientY - dragState.startY;
     clampWindowOffset();
+    wobble(home,windowOffset.x-x,windowOffset.y-y);
   });
   function endDrag(event) {
     if (!dragState || event.pointerId !== dragState.pointerId) return;
