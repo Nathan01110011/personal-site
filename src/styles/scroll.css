@@ -92,3 +92,39 @@
     &::-webkit-scrollbar-button:vertical:active { box-shadow: inset 1px 1px 3px #444; }
   }
 }
+
+.contact-layout, .cv-notes, .music-player { position: relative; }
+.os-scroll {
+  position: absolute; z-index: 2; width: 16px; display: flex; flex-direction: column;
+  background: var(--bar-track); user-select: none; touch-action: none; cursor: default;
+}
+.system-menu > .os-scroll { position: fixed; }
+.os-scroll[hidden] { display: none; }
+.os-scrolling { scrollbar-width: none !important; scrollbar-gutter: auto; }
+.os-scrolling::-webkit-scrollbar { display: none !important; width: 0 !important; }
+:is([data-theme="windows"],[data-theme="mac"],[data-theme="ubuntu"]) :is(.cv-paper,.contact-scroll).os-scrolling { padding-right: 34px; }
+:is([data-theme="windows"],[data-theme="mac"],[data-theme="ubuntu"]) :is(.music-scroll,.system-menu).os-scrolling { padding-right: 19px; }
+.os-track { flex: 1; min-height: 0; }
+.os-thumb, .os-scroll > span {
+  background: var(--bar-face); box-shadow: var(--bar-bevel);
+  border-radius: var(--bar-radius,0);
+}
+.os-thumb { background: var(--bar-grip,none) center / 8px 8px no-repeat, var(--bar-face); }
+.os-scroll > span { flex: 0 0 16px; display: grid; place-items: center; }
+.os-scroll > span::before {
+  content: ""; width: 7px; height: 4px; background: #000;
+  clip-path: polygon(0 100%,0 75%,14% 75%,14% 50%,29% 50%,29% 25%,43% 25%,43% 0,57% 0,57% 25%,71% 25%,71% 50%,86% 50%,86% 75%,100% 75%,100% 100%);
+}
+.os-down::before { transform: rotate(180deg); }
+.os-scroll > span:active { box-shadow: inset 1px 1px 2px #444; padding: 2px 0 0 2px; }
+[data-theme="mac"] .os-track { order: -1; }
+[data-theme="ubuntu"] .os-thumb:hover { background-color: #f0b273; filter: brightness(1.08); }
+:is([data-theme="ios"],[data-theme="android"]) .os-scroll {
+  width: 5px; margin-right: 2px; opacity: 0; transition: opacity .25s;
+  pointer-events: none;
+}
+:is([data-theme="ios"],[data-theme="android"]) .os-scroll.scrolling { opacity: 1; transition: none; }
+:is([data-theme="ios"],[data-theme="android"]) .os-scroll > span { display: none; }
+[data-theme="ios"] .os-thumb { box-shadow: 0 0 0 1px #fff8; }
+[data-theme="android"] .os-thumb { background: linear-gradient(90deg,#696969,#aaa,#666); }
+@media (forced-colors: active) { .os-scroll { display: none; } }
