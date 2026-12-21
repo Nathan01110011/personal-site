@@ -122,7 +122,6 @@
     .profile-icon { max-width: 100%; }
     .profile img { display: block; width: 80px; max-width: 100%; height: auto; image-rendering: pixelated; }
     .app-icon { display: block; width: 80px; height: 80px; flex: 0 0 80px; background-repeat: no-repeat; background-size: 80px 80px; background-position: center; }
-    [data-theme="windows"] .app-icon { background-image: url("../artwork/icons/windows-github.webp"); }
     .cv-icon {
       position: relative;
       display: block;
@@ -273,7 +272,7 @@
 /* Independent alpha-preserving assets; no sprite offsets or colour-key removal. */
 [data-theme="windows"] .profile-icon.app-icon-github { background-image: url("../artwork/icons/windows-github.webp"); }
 [data-theme="windows"] .profile-icon.app-icon-linkedin { background-image: url("../artwork/icons/windows-linkedin.webp"); }
-[data-theme="windows"] .profile-icon.app-icon-cv { background-image: url("../artwork/icons/windows-cv.webp"); }
+[data-theme="windows"] .profile-icon.app-icon-cv { background-image: url("../artwork/icons/windows-cv.svg"); }
 [data-theme="windows"] .profile-icon.app-icon-settings { background-image: url("../artwork/icons/windows-settings.webp"); }
 
 .cv-history ol { list-style: none; padding: 0; margin: 0; }

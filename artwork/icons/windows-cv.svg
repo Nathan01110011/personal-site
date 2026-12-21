@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" shape-rendering="crispEdges">
+  <!-- Paper shadow, stepped corner and folded edge. -->
+  <path fill="#808080" d="M6 4h22v6h8v28H6z"/>
+  <path d="M5 3h23v1h1v1h1v1h1v1h1v1h1v1h1v1h1v27H5z"/>
+  <path fill="#fff" d="M6 4h21v7h7v25H6z"/>
+  <path fill="#a7b1bd" d="M7 5h1v30H7z"/>
+  <path fill="#c5c9d0" d="M6 35h28v1H6zM33 11h1v24h-1zM28 11h5v1h-5z"/>
+  <path fill="#fff" d="M28 5h1v1h1v1h1v1h1v1h1v1h-5z"/>
+  <path fill="#dcdfe3" d="M28 6h1v3h3v1h-4zM10 8h13v1H10z"/>
+  <!-- Spiral binding and ruled text. -->
+  <path d="M7 2h3v4H9V3H7zM11 2h3v4h-1V3h-2zM15 2h3v4h-1V3h-2zM19 2h3v4h-1V3h-2zM23 2h3v4h-1V3h-2z"/>
+  <path fill="#41657f" d="M11 11h8v2h-8zM11 15h19v2H11zM11 19h19v2H11zM11 23h19v2H11zM11 27h12v2H11zM11 31h9v2h-9z"/>
+</svg>
