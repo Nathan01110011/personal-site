@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const {pathToFileURL}=require('node:url');
 const {chromium}=require('playwright');
 (async()=>{
- const browser=await chromium.launch({executablePath:process.env.TEST_BROWSER_PATH,headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--no-zygote','--disable-gpu','--use-gl=disabled']});
+ const browser=await chromium.launch({executablePath:process.env.TEST_BROWSER_PATH,headless:true,ignoreDefaultArgs:['--hide-scrollbars'],args:['--no-sandbox','--disable-dev-shm-usage','--no-zygote','--disable-gpu','--use-gl=disabled']});
  try {
   const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.route('https://**/*',r=>r.abort());
@@ -27,16 +27,21 @@ const {chromium}=require('playwright');
     assert.ok(bounds.x>=-1&&bounds.x+bounds.width<=width+1,'Profile fits horizontally');
     if(!desktop){assert.equal(Math.round(bounds.y),theme==='android'&&width>=768?0:29);assert.equal(Math.round(bounds.y+bounds.height),theme==='android'&&width>=768?height-42:height);}
     assert.equal(await page.locator('.profile-card .contact-links').count(),0,'Profile has no duplicate links');
-    assert.deepEqual(await page.locator('.contact-interest-group li').allTextContents(),['Manchester United','Ulster','New York Giants']);
+    assert.deepEqual(await page.locator('.contact-interest-group li').allTextContents(),['Football — Manchester United','Rugby — Ulster','American football — New York Giants']);
     assert.equal(await page.locator('.profile-card').getByText(/Warhammer|Rangers/).count(),0);
     await page.locator('.contact-interests > ul > li').last().scrollIntoViewIfNeeded();
     assert.equal(await page.locator('.contact-interests > ul > li').last().isVisible(),true);
     await page.waitForFunction(()=>document.querySelector('.contact-initials').hidden);
     await page.locator('.contact-scroll').evaluate(el=>{el.scrollTop=0;});
     if(width===(desktop?1366:390)) await page.locator(desktop?'#profile-window':'.profile-card').screenshot({path:path.join(out,theme+'-card.png')});
+    if(desktop && width===1366){
+     const pane=page.locator('.contact-scroll'), box=await pane.boundingBox();
+     await page.mouse.click(box.x+box.width-9,box.y+box.height-9);
+     await page.waitForFunction(()=>document.querySelector('.contact-scroll').scrollTop>0);
+    }
     if(desktop){
      const zoom=page.locator('#profile-window [data-window-action="maximize"]');await zoom.click();
-     const max=await page.locator('#profile-window').boundingBox();assert.equal(Math.round(max.x),8);assert.equal(Math.round(max.width),width-16);await zoom.click();
+     const max=await page.locator('#profile-window').boundingBox();assert.equal(Math.round(max.x),8);assert.equal(Math.round(max.width),await page.evaluate(()=>document.documentElement.clientWidth)-16);await zoom.click();
      await page.locator('#profile-window [data-window-action="close"]').click();
     }else await page.locator('.contact-back').click();
     assert.equal(await page.locator('.profiles').isVisible(),true);assert.equal(await page.locator('.profile-card').isVisible(),false);
@@ -58,8 +63,8 @@ const {chromium}=require('playwright');
    const rendering=await page.locator('.contact-avatar').evaluate(el=>{const c=el.querySelector('canvas'),img=el.querySelector('img');return {width:c.width,height:c.height,bitmap:!c.hidden,photo:!img.hidden,values:[...c.getContext('2d').getImageData(0,0,c.width,c.height).data]};});
    assert.equal(rendering.bitmap,['windows','mac'].includes(theme));
    assert.equal(rendering.photo,!['windows','mac'].includes(theme));
-   if(theme==='windows'){assert.equal(rendering.width,64);assert.equal(rendering.height,80);assert.ok(rendering.values.every((v,i)=>i%4===3||Array.from({length:i%4===1?64:32},(_,n)=>Math.round(n*255/(i%4===1?63:31))).includes(v)));}
-   if(theme==='mac'){assert.equal(rendering.width,96);assert.equal(rendering.height,120);assert.ok(rendering.values.every((v,i)=>i%4===3||[0,36,73,109,146,182,219,255].includes(v)));}
+   if(theme==='windows'){assert.equal(rendering.width,96);assert.equal(rendering.height,114);assert.ok(rendering.values.every((v,i)=>i%4===3||Array.from({length:i%4===1?64:32},(_,n)=>Math.round(n*255/(i%4===1?63:31))).includes(v)));}
+   if(theme==='mac'){assert.equal(rendering.width,152);assert.equal(rendering.height,180);assert.ok(rendering.values.every((v,i)=>i%4===3||(v===rendering.values[i-i%4] && Math.round(Math.round(v*31/255)*255/31)===v)));}
   }
   await page.evaluate(()=>window.NathanProfile.setPortrait(''));
   assert.equal(await page.locator('.contact-initials').isVisible(),true);

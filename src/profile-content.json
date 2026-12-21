@@ -4,21 +4,21 @@
   "company": "Apex Fintech Solutions",
   "location": "Austin, Texas",
   "from": "Northern Ireland",
-  "bio": "Originally from Northern Ireland, now living in Austin. I work in security engineering and enjoy building useful tools and side projects. Outside work, I’m usually following sport, reading books, comics or manga, gaming, or finding somewhere new to explore.",
-  "focus": "Threat detection and hunting, cloud security, WAFs, and automation. Previously a threat researcher; now leading a security engineering team.",
+  "bio": "Originally from Northern Ireland, now living in Austin, Texas. I manage a team of security engineers by day and apparently spend my evenings recreating obsolete operating systems and making games that involve launching my own head at things.\n\nI’m a software developer by background, a former threat researcher and someone who will happily spend six hours automating a task that takes five minutes.\n\nOutside of technology, I’m into football, rugby, American football, gaming, books, comics, manga, live music and travelling. I support Manchester United, Ulster and the New York Giants, so I’m fairly accustomed to disappointment.",
+  "focus": "Security engineering and team leadership, cloud and application security, vulnerability management, automation and internal tooling. I still enjoy getting stuck into the technical side of things and building software to solve problems.",
   "interests": [
     {
       "label": "Sports",
       "items": [
-        "Manchester United",
-        "Ulster",
-        "New York Giants"
+        "Football — Manchester United",
+        "Rugby — Ulster",
+        "American football — New York Giants"
       ]
     },
     "Gaming",
-    "Reading books, comics & manga",
-    "Music & live gigs",
-    "Travel & exploring new places"
+    "Books, comics and manga",
+    "Music and live gigs",
+    "Travel"
   ],
   "portrait": "artwork/portraits/nathan.jpg"
 }

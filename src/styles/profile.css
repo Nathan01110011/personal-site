@@ -24,6 +24,7 @@
 .contact-location { color: #666; font-size: 11px; margin: 0; }
 .contact-section { margin-top: 20px; }
 .contact-section h3 { margin: 0 0 9px; font-size: 12px; font-weight: bold; }
+.contact-about [data-profile-field="bio"] { white-space: pre-line; }
 .contact-section p { margin: 0 0 10px; }
 .contact-fields { margin: 19px 0 0; border-top: 1px solid #ddd; }
 .contact-fields > div { display: grid; grid-template-columns: 58px minmax(0,1fr); gap: 9px; padding: 8px 0; border-bottom: 1px solid #ddd; }
@@ -133,12 +134,21 @@
 .contact-placeholder { color: #7a7a7a; font-style: italic; }
 .contact-section .contact-fields { margin-top: 8px; }
 .contact-section .contact-links { margin-top: 0; padding-top: 0; border-top: 0; }
-.contact-avatar { overflow: hidden; box-shadow: none; }
-.contact-photo, .contact-bitmap { display: block; width: 100%; height: 100%; object-fit: cover; }
-.contact-bitmap { image-rendering: pixelated; }
-[data-theme="ubuntu"] .contact-photo { filter: saturate(.85) contrast(.96); }
+.contact-avatar { position: relative; overflow: hidden; box-shadow: none; }
+.contact-photo, .contact-bitmap { position: absolute; left: -6%; top: -3.4%; width: 112%; height: 112%; object-fit: cover; }
+[data-theme="ubuntu"] .contact-avatar { border-color: #897962; box-shadow: 0 1px #fff; }
+[data-theme="ios"] .contact-avatar::after, [data-theme="ubuntu"] .contact-avatar::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 0 0 1px #ffffff70, inset 0 1px 3px #0003;
+}
+[data-theme="ios"] .contact-avatar::after { background: linear-gradient(165deg,#fff4, #fff1 40%, transparent 41%); }
+@media (min-width: 360px) {
+  [data-theme="android"] .contact-avatar { width: 74px; flex-basis: 74px; height: 88px; border-color: #969696; box-shadow: 0 1px 2px #0003; }
+}
+[data-theme="ubuntu"] .contact-photo { filter: saturate(.94) contrast(1.03); }
 :is([data-theme="android"], [data-theme="ios"]) .contact-photo { filter: none; }
 
+[data-theme="mac"] .contact-mini-avatar img { filter: grayscale(1) contrast(1.08); }
 .contact-mini-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .contact-initials { font: 12px/1 Arial, sans-serif; }
 .contact-interests > ul { display: block; }

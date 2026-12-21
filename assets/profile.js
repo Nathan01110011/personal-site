@@ -16,8 +16,8 @@
     initials.hidden = true;
     if (!retro) return;
     // A real low-resolution bitmap, rather than a sharp image with a pixelated hint.
-    bitmap.width = theme === 'windows' ? 64 : 96;
-    bitmap.height = theme === 'windows' ? 80 : 120;
+    bitmap.width = theme === 'windows' ? 96 : 152;
+    bitmap.height = theme === 'windows' ? 114 : 180;
     context.imageSmoothingEnabled = true;
     context.imageSmoothingQuality = 'high';
     const scale = Math.max(bitmap.width / original.naturalWidth, bitmap.height / original.naturalHeight);
@@ -30,9 +30,9 @@
         if (theme === 'mac') {
           const x = (i / 4) % bitmap.width, y = Math.floor(i / 4 / bitmap.width);
           const gray = .299 * r + .587 * g + .114 * b;
-          // Eight grey tones preserve features; a small ordered pattern keeps the era's texture.
-          const texture = (bayer[(y % 4) * 4 + x % 4] - 7.5) * 1.5;
-          const shade = Math.round(Math.max(0, Math.min(255, gray + texture)) / (255 / 7)) * (255 / 7);
+          // Keep the classic greyscale palette with a faint ordered texture.
+          const texture = (bayer[(y % 4) * 4 + x % 4] - 7.5) * .35;
+          const shade = Math.round(Math.max(0, Math.min(255, (gray - 128) * 1.08 + 128 + texture)) / (255 / 31)) * (255 / 31);
           pixels.data.set([shade, shade, shade], i);
         } else {
           // Windows high-colour mode keeps natural skin tones while the bitmap stays crisp.

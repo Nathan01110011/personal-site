@@ -11,8 +11,6 @@
 }
 .cv-paper, .window.maximized .window-content { scrollbar-gutter: stable; }
 .cv-paper, .system-menu, .window.maximized .window-content {
-  scrollbar-width: auto;
-  scrollbar-color: var(--accent) var(--scroll-surface);
   background-image:
     linear-gradient(var(--scroll-surface) 35%, transparent),
     linear-gradient(transparent, var(--scroll-surface) 65%),
@@ -23,13 +21,74 @@
   background-repeat: no-repeat;
   background-attachment: local, local, scroll, scroll;
 }
-.cv-paper::-webkit-scrollbar, .system-menu::-webkit-scrollbar,
-.window.maximized .window-content::-webkit-scrollbar { width: 12px; }
-.cv-paper::-webkit-scrollbar-track, .system-menu::-webkit-scrollbar-track,
-.window.maximized .window-content::-webkit-scrollbar-track { background: var(--scroll-surface); }
-.cv-paper::-webkit-scrollbar-thumb, .system-menu::-webkit-scrollbar-thumb,
-.window.maximized .window-content::-webkit-scrollbar-thumb {
-  background: var(--accent);
-  border: 3px solid var(--scroll-surface);
-  border-radius: 6px;
+
+/* Keep scrolling, dragging and keyboard navigation native. */
+@media (forced-colors: none) {
+  [data-theme="windows"] {
+    --bar-face: #c0c0c0;
+    --bar-track: repeating-conic-gradient(#fff 0 25%, #c0c0c0 0 50%) 0 0 / 2px 2px;
+    --bar-bevel: inset 1px 1px #dfdfdf, inset -1px -1px #000,
+      inset 2px 2px #fff, inset -2px -2px #808080;
+    --bar-colors: #909090 #eee;
+  }
+  [data-theme="mac"] {
+    --bar-face: linear-gradient(90deg,#eee,#bbb);
+    --bar-track: linear-gradient(90deg,#888,#ccc 35%,#eee 90%,#888);
+    --bar-bevel: inset 0 0 0 1px #444, inset 2px 2px #fff, inset -2px -2px #888;
+    --bar-grip: repeating-linear-gradient(#666 0 1px,#fff 1px 2px,transparent 2px 3px);
+    --bar-colors: #777 #ddd;
+  }
+  [data-theme="ubuntu"] {
+    --bar-face: linear-gradient(90deg,#f6eee1,#d8cbb7);
+    --bar-track: linear-gradient(90deg,#b2a693,#d6ccbe 30%,#e5ddd1);
+    --bar-bevel: inset 0 0 0 1px #877965, inset 2px 2px #fff9;
+    --bar-grip: repeating-linear-gradient(#9c8c76 0 1px,#fff9 1px 2px,transparent 2px 3px);
+    --bar-radius: 3px;
+    --bar-colors: #916f4c #e5ddd1;
+  }
+  :is([data-theme="android"],[data-theme="ios"]) {
+    --bar-size: 5px;
+    --bar-face: #3339;
+    --bar-track: transparent;
+    --bar-radius: 6px;
+    --bar-colors: #3339 transparent;
+    --bar-button: none;
+    --bar-width: thin;
+  }
+  [data-theme="android"] { --bar-face: #747474; --bar-radius: 1px; --bar-colors: #747474 transparent; }
+
+  /* Non-auto standard colours override detailed scrollbar parts in Chromium. */
+  @supports not selector(::-webkit-scrollbar) {
+    :is(html,.contact-scroll,.cv-paper,.music-scroll,.system-menu,.window-content,.theme-list,#home-window) {
+      scrollbar-color: var(--bar-colors);
+      scrollbar-width: var(--bar-width,auto);
+    }
+  }
+  :is(html,.contact-scroll,.cv-paper,.music-scroll,.system-menu,.window-content,.theme-list,#home-window) {
+    &::-webkit-scrollbar { width: var(--bar-size,16px); height: var(--bar-size,16px); }
+    &::-webkit-scrollbar-track { background: var(--bar-track); }
+    &::-webkit-scrollbar-thumb, &::-webkit-scrollbar-button:vertical {
+      background: var(--bar-face);
+      box-shadow: var(--bar-bevel,none);
+      border-radius: var(--bar-radius,0);
+    }
+    &::-webkit-scrollbar-thumb {
+      min-height: 24px;
+      background: var(--bar-grip,none) center / 8px 8px no-repeat, var(--bar-face);
+    }
+    &::-webkit-scrollbar-button { display: none; }
+    &::-webkit-scrollbar-button:vertical:start:decrement,
+    &::-webkit-scrollbar-button:vertical:end:increment {
+      display: var(--bar-button,block);
+      height: 16px;
+      background: var(--arrow) center / 8px 5px no-repeat, var(--bar-face);
+    }
+    &::-webkit-scrollbar-button:vertical:decrement {
+      --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 5'%3E%3Cpath d='M0 5L4 0L8 5Z'/%3E%3C/svg%3E");
+    }
+    &::-webkit-scrollbar-button:vertical:increment {
+      --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 5'%3E%3Cpath d='M0 0L4 5L8 0Z'/%3E%3C/svg%3E");
+    }
+    &::-webkit-scrollbar-button:vertical:active { box-shadow: inset 1px 1px 3px #444; }
+  }
 }
