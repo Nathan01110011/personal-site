@@ -62,7 +62,7 @@ html[data-theme="ios"] { background-color: #607f8d; }
 :is([data-theme="android"], [data-theme="ios"]) .theme-preview { width: 36px; height: 30px; }
 :is([data-theme="android"], [data-theme="ios"]) .theme-choice[aria-pressed="true"]::after { right: 14px; font-size: 21px; }
 
-.wifi-icon { width: 17px; height: 14px; }
+.wifi-icon { display: block; flex: none; width: 18px; height: 15px; }
 [data-theme="ios"] .battery-icon { border-radius: 2px; }
 /* Gingerbread puts the indicators beside the clock at the right edge. */
 @media (max-width: 767px) {

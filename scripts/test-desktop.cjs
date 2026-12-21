@@ -39,6 +39,14 @@ const { chromium } = require('playwright');
       await page.mouse.up();
       const panel = await page.locator('.desktop-panel').boundingBox();
       assert.ok((await home.boundingBox()).y >= (panel?.height || 0));
+      if (theme === 'mac' || theme === 'ubuntu') {
+        const clock = await page.locator('.panel-clock').boundingBox();
+        const offset = clock.y + clock.height / 2 - (panel.y + panel.height / 2);
+        assert.ok(Math.abs(offset) <= 1, theme + ' clock should be centred in the menu bar');
+        const [label, time] = await page.locator('.panel-clock, #clock').allTextContents();
+        assert.ok(time && label.endsWith(time));
+        assert.equal(label.length > time.length, theme === 'ubuntu');
+      }
       await home.locator('[data-open-cv]').click();
       const active = page.locator('.task-button.active-task');
       assert.equal(await active.getAttribute('aria-controls'), 'cv-window');

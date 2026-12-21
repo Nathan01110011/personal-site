@@ -62,8 +62,11 @@
   [data-theme="mac"] .finder-title { padding-inline: 6px; }
   [data-theme="mac"] .mac-mark { padding-inline: 8px; }
   [data-theme="ubuntu"] .panel-button { padding-inline: 8px; font-size: 13px; }
-  [data-theme="ubuntu"] .panel-clock { font-size: 12px; }
   [data-theme="ubuntu"] .ubuntu-mark { font-size: 18px; margin-right: 3px; }
+}
+@media (max-width: 359px) {
+  :is([data-theme="ubuntu"], [data-theme="mac"]) .panel-button { padding-inline: 4px; }
+  .panel-clock { padding-inline: 4px; }
 }
 @media (max-width: 600px) {
   :is([data-theme="android"], [data-theme="ios"]) .system-menu { inset: 0; transform: none; width: 100%; max-height: 100svh; min-height: 100svh; border: 0; border-radius: 0; }

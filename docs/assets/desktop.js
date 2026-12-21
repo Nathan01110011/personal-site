@@ -565,19 +565,24 @@
 
   const clocks = Array.from(document.querySelectorAll('[data-clock]'));
   const timeFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
+  const panelDate = new Intl.DateTimeFormat(undefined, { weekday:'short', month:'short', day:'numeric' });
+  const widePanel = matchMedia('(min-width: 540px)');
   let clockTimer;
   function updateClock() {
     clearTimeout(clockTimer);
     if (document.hidden) return;
     const now = new Date();
     clocks.forEach(clock => {
-      clock.textContent = timeFormat.format(now);
+      const showDate = clock.classList.contains('panel-clock') && appearance.theme === 'ubuntu' && widePanel.matches;
+      clock.textContent = (showDate ? panelDate.format(now) + ', ' : '') + timeFormat.format(now);
       clock.dateTime = now.toISOString();
       clock.title = now.toLocaleDateString();
       clock.setAttribute('aria-label', clock.textContent);
     });
     clockTimer = setTimeout(updateClock, 60000 - now.getTime() % 60000);
   }
+  widePanel.addEventListener('change', updateClock);
+  document.addEventListener('nathan:themechange', updateClock);
   document.addEventListener('visibilitychange', updateClock);
   window.addEventListener('pageshow', updateClock);
   updateClock();

@@ -8,7 +8,10 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .panel-nav { display: flex; align-items: center; height: 100%; gap: 2px; }
 .panel-button { border: 0; background: transparent; padding: 5px 11px; min-height: 32px; font-size: 14px; }
 .panel-button:hover, .panel-button[aria-expanded="true"] { background: var(--accent); color: #fff; }
-.panel-clock { margin-left: auto; padding: 0 14px; font-size: 13px; white-space: nowrap; }
+.panel-clock {
+  align-self: center; margin-left: auto; padding: 0 12px;
+  font-size: 14px; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
 .ubuntu-nav, .mac-nav { display: none; }
 .system-menu {
   position: fixed; z-index: 20; left: var(--menu-left, 5px); bottom: 44px;
