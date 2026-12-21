@@ -272,7 +272,7 @@
 /* Independent alpha-preserving assets; no sprite offsets or colour-key removal. */
 [data-theme="windows"] .profile-icon.app-icon-github { background-image: url("../artwork/icons/windows-github.webp"); }
 [data-theme="windows"] .profile-icon.app-icon-linkedin { background-image: url("../artwork/icons/windows-linkedin.webp"); }
-[data-theme="windows"] .profile-icon.app-icon-cv { background-image: url("../artwork/icons/windows-cv.svg"); }
+[data-theme="windows"] .profile-icon.app-icon-cv { background-image: url("../artwork/icons/windows-cv.png"); background-size: 64px; image-rendering: pixelated; }
 [data-theme="windows"] .profile-icon.app-icon-settings { background-image: url("../artwork/icons/windows-settings.webp"); }
 
 .cv-history ol { list-style: none; padding: 0; margin: 0; }

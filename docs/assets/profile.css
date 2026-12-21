@@ -98,7 +98,7 @@
 [data-theme="ios"] .contact-links { border-top-color: #b9bdc6; }
 [data-theme="ios"] .contact-links a { color: #375a92; font-weight: bold; }
 [data-theme="ios"] .contact-footnote { color: #7b8390; }
-[data-theme="windows"] .app-icon-profile { background-image: url('../artwork/icons/windows-profile.png'); background-size: 64px; image-rendering: pixelated; }
+[data-theme="windows"] .app-icon-profile { background-image: url('../artwork/icons/windows-profile.png?v=90d11350849c'); background-size: 64px; image-rendering: pixelated; }
 [data-theme="mac"] .app-icon-profile { background-image: url('../artwork/icons/mac-profile.png'); background-size: 64px; image-rendering: pixelated; }
 [data-theme="ubuntu"] .app-icon-profile { background-image: url('../artwork/icons/ubuntu-profile.png'); }
 [data-theme="android"] .app-icon-profile { background-image: url('../artwork/icons/android-profile.png'); }

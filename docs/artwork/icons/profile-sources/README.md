@@ -2,7 +2,9 @@
 
 Original raster assets are used without colour-key transparency processing.
 
-- Windows: Windows 98 Address Book, 32px, extracted icon catalog at
+- Windows Profile uses the 32px colour frame of Cardfile from
+  https://github.com/trapd00r/win95-winxp_icons/blob/master/icons/w98_cardfile.ico
+- Windows CV Notes uses the 32px Address Book from
   https://github.com/ryokun6/ryos/blob/main/public/resources/windows-icon-catalogs/win98/applications/address-book.png
 - Classic Mac: Mac OS 9 person/profile folder, resource 39, 64px, from
   https://github.com/bearz314/MacOS9-icons/blob/master/png%2064px/39.png
@@ -17,5 +19,3 @@ Original raster assets are used without colour-key transparency processing.
 - iOS: original iOS 6 Contacts icon, exported from iPad by zagnut531:
   https://github.com/zagnut531/iOS-6-Icons/blob/main/iPad/Cropped%20icons/Contacts.jpg
   Rounded shape is applied in CSS to the square image.
-
-These are local, uncommitted draft assets; imported 6 October 2026.

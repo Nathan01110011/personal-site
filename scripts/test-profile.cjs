@@ -1,23 +1,26 @@
 const assert=require('node:assert/strict');
 const path=require('node:path');
 const fs=require('node:fs');
-const {pathToFileURL}=require('node:url');
 const {chromium}=require('playwright');
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.TEST_BROWSER_PATH,headless:true,ignoreDefaultArgs:['--hide-scrollbars'],args:['--no-sandbox','--disable-dev-shm-usage','--no-zygote','--disable-gpu','--use-gl=disabled']});
  try {
   const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.route('https://**/*',r=>r.abort());
+  await page.route('**/*',route=>{
+   const url=new URL(route.request().url());
+   if(url.origin!=='https://portfolio.test') return route.abort();
+   return route.fulfill({path:path.join(__dirname,'..',url.pathname)});
+  });
   let checks=0;
   const out=path.resolve(__dirname,'../verification/profile-preview');fs.mkdirSync(out,{recursive:true});
   for(const theme of ['windows','mac','ubuntu','android','ios']){
    for(const [width,height] of [[320,640],[390,844],[844,390],[1366,900]]){
-    await page.setViewportSize({width,height});await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);
+    await page.setViewportSize({width,height});await page.goto('https://portfolio.test/index.html');
     await page.evaluate(theme=>document.querySelector('[data-theme-choice="'+theme+'"]').click(),theme);
     const mobile=['ios','android'].includes(theme);
     assert.deepEqual(await page.locator('.profiles .profile-label:visible').allTextContents(),mobile
       ? ['Settings','LinkedIn','Profile','CV Notes','GitHub','Music','Pocket Pint','Angry Nathan']
-      : ['Profile','GitHub','LinkedIn','CV Notes','Music']);
+      : ['Profile','CV Notes','LinkedIn','GitHub','Music']);
     if(width===1366) await page.locator('.app-icon-profile').screenshot({path:path.join(out,theme+'-icon.png')});
     await page.locator('.profiles [data-open-profile]').click();
     assert.equal(await page.locator('.profile-card').isVisible(),true);
