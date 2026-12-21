@@ -1,6 +1,5 @@
 const assert = require('node:assert/strict');
 const {chromium} = require('playwright');
-const {pathToFileURL} = require('node:url');
 const path = require('node:path');
 (async () => {
   const browser = await chromium.launch({executablePath: process.env.TEST_BROWSER_PATH, args: ['--no-sandbox','--disable-dev-shm-usage','--no-zygote','--disable-gpu','--use-gl=disabled']});
@@ -8,11 +7,25 @@ const path = require('node:path');
     const page = await browser.newPage({viewport: {width:390,height:480}, isMobile:true, hasTouch:true});
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
-    await page.route('https://**/*', r => r.abort());
-    const url = pathToFileURL(path.resolve(__dirname, '../docs/index.html')).href;
+    await page.route('**/*', route => {
+      const url = new URL(route.request().url());
+      if (url.origin !== 'https://portfolio.test') return route.abort();
+      return route.fulfill({path: path.join(__dirname, '../docs', url.pathname)});
+    });
     for (const theme of ['ios','android']) {
-      await page.goto(url);
+      await page.goto('https://portfolio.test/index.html');
       await page.locator('[data-theme-choice="'+theme+'"]').evaluate(e=>e.click());
+      for (const [width, height, columns] of [[800,1120,4], [1120,800,4], [844,390,4], [390,844,2]]) {
+        await page.setViewportSize({width,height});
+        const rows = await page.locator('.profiles .profile-icon:visible').evaluateAll(icons =>
+          icons.map(icon => icon.getBoundingClientRect().top));
+        assert.equal(rows.length, 8);
+        for (let i = 0; i < rows.length; i += columns) {
+          assert.ok(rows.slice(i, i + columns).every(top => top === rows[i]),
+            theme + ' should fill each row at ' + width + 'x' + height);
+          if (i) assert.ok(rows[i] > rows[i - 1]);
+        }
+      }
       for (const height of [480,734,844,600]) {
         await page.setViewportSize({width:390,height});
         await page.evaluate(()=>window.scrollTo(0,100000));
