@@ -1,13 +1,13 @@
-const assert=require('node:assert/strict'),{chromium}=require('playwright'),{pathToFileURL}=require('node:url'),path=require('node:path');
+const assert=require('node:assert/strict'),{chromium}=require('playwright'),serveSite=require('./test-site.cjs'),path=require('node:path');
 (async()=>{const browser=await chromium.launch({executablePath:process.env.TEST_BROWSER_PATH,headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--no-zygote','--disable-gpu','--use-gl=disabled']});try{
- const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.route('https://**/*',r=>r.abort());
+ const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  // Observe the real game world for a support-removal regression, without changing its physics.
  await page.addInitScript(()=>Object.defineProperty(window,'Matter',{configurable:true,set(matter){
   const create=matter.Engine.create;
   matter.Engine.create=function(...args){const engine=create.apply(this,args);window.__angryTestEngine=engine;return engine;};
   Object.defineProperty(window,'Matter',{configurable:true,writable:true,value:matter});
  }}));
- const url=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
+ const url=await serveSite(page);
  const choose=t=>page.locator('[data-theme-choice="'+t+'"]').evaluate(e=>e.click());
  for(const theme of ['ios','android'])for(const[width,height]of[[320,640],[390,844],[844,390],[1024,768]]){
   await page.setViewportSize({width,height});await page.goto(url);await choose(theme);
@@ -46,7 +46,7 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright'),{pat
    await page.locator('.angry-reset').click();
    // Bugs on every level must also drop when their settled supports are knocked away.
    for(let level=1;level<=3;level++){
-    if(level>1)await page.locator('.angry-next').evaluate(e=>e.click());
+    if(level>1)await page.locator('.angry-level-select').selectOption(String(level-1));
     await page.waitForTimeout(2000);
     const bugY=await page.evaluate(()=>{
      const bodies=Matter.Composite.allBodies(window.__angryTestEngine.world);
@@ -80,7 +80,8 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright'),{pat
   await page.locator('.angry-fire').click();
  }
  await page.waitForFunction(()=>document.querySelector('.angry-canvas').dataset.won==='true',{},{timeout:7000});
- assert.equal(await page.locator('.angry-banner strong').textContent(),'Get in!');
+ const remaining=Number(await page.locator('.angry-canvas').getAttribute('data-shots'));
+ assert.equal(await page.locator('.angry-banner strong').textContent(),remaining===3?'Excellent!':'Good!');
  assert.equal(await page.locator('.angry-banner span').textContent(),'200 points · All bugs squashed.');
  await page.screenshot({path:path.resolve(__dirname,'../verification/angry-ios-win.png')});
  await page.locator('.angry-reset').click();await page.waitForTimeout(1500);
@@ -90,7 +91,7 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright'),{pat
  await page.locator('.angry-back').click();const stopped=await page.locator('.angry-canvas').getAttribute('data-head-x');await page.waitForTimeout(300);assert.equal(await page.locator('.angry-canvas').getAttribute('data-head-x'),stopped,'Closed game stops physics');
  // Real touch input exercises pointer capture and release on both mobile themes.
  const touchPage=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
- touchPage.on('pageerror',e=>errors.push(e.message));await touchPage.route('https://**/*',r=>r.abort());
+ touchPage.on('pageerror',e=>errors.push(e.message));await serveSite(touchPage);
  const touch=await touchPage.context().newCDPSession(touchPage);
  for(const theme of ['ios','android']){
   await touchPage.goto(url);await touchPage.locator('[data-theme-choice="'+theme+'"]').evaluate(e=>e.click());await touchPage.locator('[data-open-angry]').click();await touchPage.waitForTimeout(1500);

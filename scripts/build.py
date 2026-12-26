@@ -29,7 +29,6 @@ def build(asset_prefix=""):
         ("@@LINKEDIN_ICON@@", "linkedin-win95.png"),
     ]:
         html = html.replace(token, f"{asset_prefix}artwork/{filename}")
-    html = html.replace("@@CURSOR_URL@@", f"{asset_prefix}artwork/cursor.svg")
     if "@@" in html:
         raise ValueError("Unresolved template token")
     return html

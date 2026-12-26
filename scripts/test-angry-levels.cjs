@@ -1,13 +1,12 @@
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
-const {pathToFileURL}=require('node:url');
-const path=require('node:path');
+const serveSite=require('./test-site.cjs');
 
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.TEST_BROWSER_PATH,args:['--no-sandbox','--disable-dev-shm-usage','--no-zygote','--disable-gpu','--use-gl=disabled']});
  try {
-  const page=await browser.newPage(),errors=[];
-  page.on('pageerror',e=>errors.push(e.message));await page.route('https://**/*',r=>r.abort());
+  const page=await browser.newPage({hasTouch:true}),errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
   // Advance the real game's animation/physics deterministically, without editing bodies.
   await page.addInitScript(()=>{
    let time=0,id=0;const queue=new Map();
@@ -18,13 +17,18 @@ const path=require('node:path');
     Object.defineProperty(window,'Matter',{configurable:true,writable:true,value:m});
    }});
   });
-  const url=pathToFileURL(path.resolve(__dirname,'../index.html')).href;
+  const url=await serveSite(page);
   const inspect=()=>page.evaluate(()=>({
    data:{...document.querySelector('.angry-canvas').dataset},
    bodies:Matter.Composite.allBodies(testEngine.world).filter(b=>!b.isStatic).map(b=>({type:b.plugin.type,x:b.position.x,y:b.position.y,minY:b.bounds.min.y,maxX:b.bounds.max.x,minX:b.bounds.min.x})),
    worldWidth:innerWidth<innerHeight?600:1000,
   }));
   const choose=i=>page.locator('.angry-level-select').selectOption(String(i));
+  const shoot=(angle,power)=>page.evaluate(({angle,power})=>{
+   document.querySelector('.angry-angle').value=String(angle);
+   document.querySelector('.angry-power').value=String(power);
+   document.querySelector('.angry-fire').click();advanceGame(5200);
+  },{angle,power});
   for(const theme of ['ios','android']){
    for(const [width,height] of [[320,640],[390,844],[844,390],[1024,768]]){
     await page.setViewportSize({width,height});await page.goto(url);
@@ -57,21 +61,31 @@ const path=require('node:path');
      });
      assert.deepEqual(shape,[true,true,false,false],'Hair and chin collide while empty space beside the cheek and jaw stays clear');
     }
-    for(const [angle,power] of solutions[i]){
-     await page.evaluate(({angle,power})=>{
-      document.querySelector('.angry-angle').value=String(angle);document.querySelector('.angry-power').value=String(power);
-      document.querySelector('.angry-fire').click();advanceGame(5200);
-     },{angle,power});
-    }
+    for(const [angle,power] of solutions[i])await shoot(angle,power);
     const cleared=await inspect();assert.equal(cleared.data.won,'true',theme+' level '+(i+1)+' can be cleared within four heads');
     assert.equal(cleared.data.targets,'0');assert.equal(Number(cleared.data.score),Number(initial.data.targets)*100);
     const rating=Math.max(1,Number(cleared.data.shots));
     assert.equal(await page.locator('.angry-stars').textContent(),'★'.repeat(rating)+'☆'.repeat(3-rating));
+    assert.equal(await page.locator('.angry-banner strong').textContent(),['Okay!','Good!','Excellent!'][rating-1]);
+    const action=i===7?'Play again':'Next level';
+    assert.equal(await page.getByRole('button',{name:action,exact:true}).count(),2);
     assert.ok(await page.locator('.angry-level-select option:checked').evaluate((o,n)=>o.textContent.includes('★'.repeat(n)),rating));
     if(i===3)assert.ok(cleared.bodies.filter(b=>b.type==='glass').length<initial.bodies.filter(b=>b.type==='glass').length,'Impacts shatter glass');
     if(i===5)assert.equal(cleared.bodies.filter(b=>b.type==='tnt').length,0,'The explosive crate detonates');
     if(i===6){const before=initial.bodies.find(b=>b.type==='boulder'),after=cleared.bodies.find(b=>b.type==='boulder');assert.ok(after.y>before.y+60,'The boulder falls off its perch');}
-    await page.locator('.angry-next').click();assert.equal((await inspect()).data.level,String((i+1)%8+1),'Progression wraps only after the last level');
+    if(theme==='ios')await page.locator('.angry-banner-next').tap();
+    else await page.locator('.angry-next').click();
+    assert.equal((await inspect()).data.level,String((i+1)%8+1),'Progression wraps only after the last level');
+    assert.ok(await page.locator('.angry-banner').isHidden());
+   }
+   // Replay after a perfect score. The banner should rate this run, not the record.
+   for(const [misses,label] of [[1,'Good!'],[2,'Okay!'],[4,'Out of Nathans']]){
+    await page.locator('.angry-reset').click();
+    for(let i=0;i<misses;i++)await shoot(70,30);
+    if(misses<4)await shoot(30,40);
+    assert.equal(await page.locator('.angry-banner strong').textContent(),label);
+    assert.equal(await page.locator('.angry-banner-next').isVisible(),misses<4);
+    assert.equal(await page.locator('.angry-next').isVisible(),misses<4);
    }
    await choose(7);await page.locator('.angry-fire').click();await page.evaluate(()=>advanceGame(500));
    await choose(3);const fresh=await inspect();assert.equal(fresh.data.shots,'4');assert.equal(fresh.data.score,'0');assert.equal(fresh.data.won,'false');

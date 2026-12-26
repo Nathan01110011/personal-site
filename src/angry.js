@@ -3,7 +3,8 @@
   const {Engine,Bodies,Body,Composite,Events,Vector,Sleeping,Vertices,Collision} = window.Matter;
   const app = document.querySelector('.angry-app'), canvas = app.querySelector('canvas'), ctx = canvas.getContext('2d');
   const status=app.querySelector('.angry-state'), scoreLabel=app.querySelector('.angry-score'), shotsLabel=app.querySelector('.angry-shots');
-  const fireButton=app.querySelector('.angry-fire'), nextButton=app.querySelector('.angry-next'), banner=app.querySelector('.angry-banner');
+  const fireButton=app.querySelector('.angry-fire'), banner=app.querySelector('.angry-banner');
+  const nextButtons=app.querySelectorAll('.angry-next, .angry-banner-next');
   const angleInput=app.querySelector('.angry-angle'),powerInput=app.querySelector('.angry-power');
   const levelSelect=app.querySelector('.angry-level-select');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -79,6 +80,7 @@
     const row = banner.querySelector('.angry-stars');
     row.textContent = '★'.repeat(stars) + '☆'.repeat(3-stars);
     row.setAttribute('aria-label',stars+' of 3 stars');
+    return stars;
   }
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   const floor=()=>H-48;
@@ -120,7 +122,8 @@
     skylineDirty = true;
     banner.querySelector('.angry-stars').textContent = '';
     banner.querySelector('.angry-stars').removeAttribute('aria-label');
-    banner.hidden=true;nextButton.hidden=true;fireButton.hidden=false;
+    banner.hidden=true;fireButton.hidden=false;
+    nextButtons.forEach(button=>button.hidden=true);
     anchor={x:W*.18,y:floor()-145};
     const ground=Bodies.rectangle(W/2,H-23,W+240,50,{isStatic:true,friction:.85});ground.plugin={type:'ground'};Composite.add(engine.world,ground);
     levels[level].build(W*.76);
@@ -153,11 +156,19 @@
     updateHud();
     if (!reduced.matches) particles.push({x:body.position.x,y:body.position.y-20,vx:0,vy:-4,life:1,points:true});
     if(!bugs.length) {
-      awardStars();
-      won=true;fireButton.disabled=true;fireButton.hidden=true;nextButton.hidden=false;
-      nextButton.textContent=level===levels.length-1?'Play again':'Next level';banner.hidden=false;
-      banner.querySelector('strong').textContent='Get in!';banner.querySelector('span').textContent=score+' points · All bugs squashed.';
-      status.textContent='Lovely. '+score+' points. '+(level===levels.length-1?'Final level cleared. Fancy another round?':'On to the next disaster?');updateHud();
+      const stars=awardStars();
+      const rating=['Okay!','Good!','Excellent!'][stars-1];
+      const finalLevel=level===levels.length-1;
+      won=true;fireButton.disabled=true;fireButton.hidden=true;
+      nextButtons.forEach(button=>{
+        button.textContent=finalLevel?'Play again':'Next level';
+        button.hidden=false;
+      });
+      banner.querySelector('strong').textContent=rating;
+      banner.querySelector('span').textContent=score+' points · All bugs squashed.';
+      banner.hidden=false;
+      status.textContent=rating+' '+stars+' of 3 stars. '+score+' points.'+(finalLevel?' Final level cleared.':'');
+      updateHud();
     } else status.textContent='Bug squashed! '+bugs.length+' to go.';
   }
   Events.on(engine,'collisionStart',event=>{
@@ -540,7 +551,13 @@
       refreshAim();}
   });
   fireButton.addEventListener('click',aimFire);app.querySelector('.angry-reset').addEventListener('click',reset);
-  nextButton.addEventListener('click',()=>{level=(level+1)%levels.length;reset();});
+  function advanceLevel() {
+    if(!won)return;
+    level=(level+1)%levels.length;
+    reset();
+    canvas.focus({preventScroll:true});
+  }
+  nextButtons.forEach(button=>button.addEventListener('click',advanceLevel));
   levelSelect.addEventListener('change',()=>{level=clamp(Number(levelSelect.value)||0,0,levels.length-1);reset();});
   function sync(){const next=['ios','android'].includes(document.documentElement.dataset.theme)&&document.body.dataset.view==='angry'&&!document.getElementById('home-window').hidden;
     active=next;if(!active){if(frame)cancelAnimationFrame(frame);frame=0;lastTime=0;accumulator=0;cancelDrag();return;}resize();animate();}
