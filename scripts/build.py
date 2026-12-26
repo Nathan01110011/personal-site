@@ -2,14 +2,28 @@
 from pathlib import Path
 from hashlib import sha256
 from html import escape
+from shutil import copyfile, copytree
 import json
 
 root = Path(__file__).resolve().parent.parent
+site_url = "https://" + (root / "CNAME").read_text().strip() + "/"
 
 def build(asset_prefix=""):
     html = (root / "src/index.template.html").read_text()
     html = html.replace("@@ASSET_PREFIX@@", asset_prefix)
+    html = html.replace("@@SITE_URL@@", site_url)
     profile = json.loads((root / "src/profile-content.json").read_text())
+    person = {
+        "@context": "https://schema.org",
+        "@type": "Person",
+        "name": "Nathan",
+        "url": site_url,
+        "jobTitle": profile["role"],
+        "worksFor": {"@type": "Organization", "name": profile["company"]},
+        "image": site_url + profile["portrait"],
+        "sameAs": [profile["linkedin"], profile["github"]],
+    }
+    html = html.replace("@@PERSON_JSON@@", json.dumps(person, indent=2).replace("<", "\\u003c"))
     for key, value in profile.items():
         if isinstance(value, str):
             html = html.replace("@@PROFILE_" + key.upper() + "@@", escape(value, quote=True))
@@ -49,8 +63,9 @@ for directory, html in outputs:
             raise ValueError(f"Unresolved template token in {source.relative_to(root)}")
         (assets / source.name).write_text(content)
     if directory != root:
-        from shutil import copytree
         copytree(root / "artwork", directory / "artwork", dirs_exist_ok=True)
+        for icon in ("favicon.ico", "apple-touch-icon.png"):
+            copyfile(root / icon, directory / icon)
     (assets / "MATTER-LICENSE.txt").write_text((root / "src/vendor/MATTER-LICENSE.txt").read_text())
     (directory / "index.html").write_text(html)
     (directory / ".nojekyll").touch()
